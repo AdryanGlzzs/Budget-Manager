@@ -1,6 +1,5 @@
 import {
   Search,
-  Filter,
   Download,
   ArrowUpRight,
   Calendar,
@@ -9,6 +8,7 @@ import {
   ChevronDown,
   Plus,
   CalendarClock,
+  FileUp,
   Trash2,
   Check,
 } from "lucide-react";
@@ -26,6 +26,7 @@ import { useToast } from "../contexts/ToastContext";
 import { UpgradeModal } from "../components/UpgradeModal";
 import { useAuth } from "../contexts/authContext";
 import { RecurringTransactionsModal } from "../components/RecurringTransactionsModal";
+import { ImportTransactionsModal } from "../components/ImportTransactionsModal";
 
 const Transactions = () => {
   const { t } = useTranslation();
@@ -33,6 +34,7 @@ const Transactions = () => {
   const [open, setOpen] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [recurringModalOpen, setRecurringModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const { User } = useAuth();
   const isPro = User?.subscription?.plan === "Pro" || User?.subscription?.plan === "Business";
@@ -376,6 +378,13 @@ const Transactions = () => {
                     </div>
 
                     <button
+                      onClick={() => setImportModalOpen(true)}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-[13px] sm:text-[14px] font-semibold transition-all hover:bg-white/10 cursor-pointer"
+                    >
+                      <FileUp className="w-4 h-4" />
+                      {t("transactions.import.button")}
+                    </button>
+                    <button
                       onClick={handleExportCSV}
                       className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 ${theme.activeBg} rounded-xl text-[13px] sm:text-[14px] font-semibold transition-all hover:scale-[1.02] cursor-pointer`}
                     >
@@ -564,6 +573,12 @@ const Transactions = () => {
         isOpen={recurringModalOpen}
         onClose={() => setRecurringModalOpen(false)}
         onChanged={getTransactions}
+      />
+
+      <ImportTransactionsModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onImported={() => void getTransactions()}
       />
 
       <UpgradeModal

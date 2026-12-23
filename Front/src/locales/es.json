@@ -128,6 +128,42 @@
     "export": "Exportar",
     "exportSuccess": "¡Transacciones exportadas con éxito!",
     "exportEmpty": "No hay transacciones para exportar.",
+    "import": {
+      "button": "Importar CSV",
+      "title": "Importar transacciones",
+      "subtitle": "Selecciona un archivo CSV y revisa los datos antes de importarlos.",
+      "chooseFile": "Elige un archivo CSV",
+      "fileLimit": "Máximo 5 MB y 500 transacciones por importación.",
+      "selectFile": "Seleccionar archivo",
+      "close": "Cerrar importación",
+      "preview": "Vista previa",
+      "validRows": "{{count}} transacciones válidas",
+      "invalidRows": "{{count}} fila(s) no válida(s); corrige el archivo para continuar.",
+      "rowError": "Fila {{row}}: {{fields}}",
+      "moreErrors": "Y {{count}} error(es) más.",
+      "morePreview": "Y {{count}} transacciones más en esta importación.",
+      "cancel": "Cancelar",
+      "importButton": "Importar {{count}} transacciones",
+      "importing": "Importando...",
+      "success": "{{count}} transacciones importadas correctamente.",
+      "errors": {
+        "csvOnly": "Selecciona un archivo con extensión .csv.",
+        "fileTooLarge": "El archivo supera el límite de 5 MB.",
+        "tooManyRows": "El archivo supera el límite de {{limit}} transacciones.",
+        "emptyFile": "El archivo no contiene transacciones para importar.",
+        "invalidCsv": "No se pudo leer el CSV. Comprueba las comillas y el formato.",
+        "invalidHeaders": "Faltan encabezados obligatorios.",
+        "importFailed": "No se pudieron importar las transacciones."
+      },
+      "fields": {
+        "name": "descripción",
+        "category": "categoría",
+        "date": "fecha",
+        "amount": "importe",
+        "type": "tipo",
+        "status": "estado"
+      }
+    },
     "recurring": {
       "title": "Transacciones recurrentes",
       "subtitle": "Programa movimientos para que se creen automáticamente en la fecha prevista.",

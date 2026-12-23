@@ -128,6 +128,42 @@
     "export": "Export",
     "exportSuccess": "Transactions exported successfully!",
     "exportEmpty": "No transactions to export.",
+    "import": {
+      "button": "Import CSV",
+      "title": "Import transactions",
+      "subtitle": "Choose a CSV file and review its data before importing.",
+      "chooseFile": "Choose a CSV file",
+      "fileLimit": "Maximum 5 MB and 500 transactions per import.",
+      "selectFile": "Select file",
+      "close": "Close import",
+      "preview": "Preview",
+      "validRows": "{{count}} valid transactions",
+      "invalidRows": "{{count}} invalid row(s); fix the file to continue.",
+      "rowError": "Row {{row}}: {{fields}}",
+      "moreErrors": "And {{count}} more error(s).",
+      "morePreview": "And {{count}} more transactions in this import.",
+      "cancel": "Cancel",
+      "importButton": "Import {{count}} transactions",
+      "importing": "Importing...",
+      "success": "{{count}} transactions imported successfully.",
+      "errors": {
+        "csvOnly": "Choose a file with the .csv extension.",
+        "fileTooLarge": "The file exceeds the 5 MB limit.",
+        "tooManyRows": "The file exceeds the {{limit}}-transaction limit.",
+        "emptyFile": "The file contains no transactions to import.",
+        "invalidCsv": "Could not read the CSV. Check the quotes and file format.",
+        "invalidHeaders": "Required headers are missing.",
+        "importFailed": "Could not import transactions."
+      },
+      "fields": {
+        "name": "description",
+        "category": "category",
+        "date": "date",
+        "amount": "amount",
+        "type": "type",
+        "status": "status"
+      }
+    },
     "recurring": {
       "title": "Recurring transactions",
       "subtitle": "Schedule entries to be created automatically on their due dates.",
