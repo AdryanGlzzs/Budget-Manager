@@ -4,18 +4,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Tenant {
-  id           String        @id @default(uuid())
-  name         String
-  users        User[]
-  transactions Transaction[]
-  budgets      Budget[]
-  savingGoals  SavingGoal[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                    String                 @id @default(uuid())
+  name                  String
+  users                 User[]
+  transactions          Transaction[]
+  recurringTransactions RecurringTransaction[]
+  budgets               Budget[]
+  savingGoals           SavingGoal[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 }
 
 model User {
@@ -39,31 +39,58 @@ model User {
 }
 
 model Session {
-  id           String    @id @default(uuid())
+  id           String   @id @default(uuid())
   userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash    String    @unique
-  device       String    @default("Desconhecido")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String   @unique
+  device       String   @default("Desconhecido")
   browser      String?
   os           String?
   ipAddress    String?
-  lastActiveAt DateTime  @default(now())
-  createdAt    DateTime  @default(now())
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
 }
 
 model Transaction {
-  id        String   @id @default(uuid())
-  name      String
-  category  String
-  date      DateTime
-  amount    Decimal  @db.Decimal(10, 2)
-  color     String
-  type      String
-  status    Boolean
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String                @id @default(uuid())
+  name            String
+  category        String
+  date            DateTime
+  amount          Decimal               @db.Decimal(10, 2)
+  color           String
+  type            String
+  status          Boolean
+  tenantId        String
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
+  recurringRuleId String?
+  recurrenceDate  DateTime?
+  recurringRule   RecurringTransaction? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([recurringRuleId, recurrenceDate])
+}
+
+model RecurringTransaction {
+  id           String        @id @default(uuid())
+  name         String
+  category     String
+  amount       Decimal       @db.Decimal(10, 2)
+  color        String
+  type         String
+  frequency    String
+  nextRunAt    DateTime
+  anchorDay    Int
+  anchorMonth  Int
+  endAt        DateTime?
+  active       Boolean       @default(true)
+  tenantId     String
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([active, nextRunAt])
 }
 
 model Budget {

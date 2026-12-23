@@ -5,7 +5,12 @@ import { TwoFactorController } from '../controllers/TwoFactorController'
 import { Router } from 'express'
 import { LoginUserMiddleware, SignUpUserMiddleware } from '../middlewares/UserMiddleware'
 import { TransactionController } from '../controllers/TransactionController'
+import { RecurringTransactionController } from '../controllers/RecurringTransactionController'
 import { TransactionMiddleware, TransactionMiddlewareDelete } from '../middlewares/TransactionMiddleware'
+import {
+    CreateRecurringTransactionMiddleware,
+    UpdateRecurringTransactionMiddleware,
+} from '../middlewares/RecurringTransactionMiddleware'
 import { UserController } from '../controllers/UserController'
 import { BudgetController } from '../controllers/BudgetController'
 import { BudgetMiddleware, DeleteBudgetMiddleware, EditBudget } from '../middlewares/BudgetMiddleware'
@@ -34,6 +39,10 @@ routes.post('/auth/github', UserController.GitHubLoginController)
 routes.get('/transactions', AuthTenantId, TransactionController.getTransaction)
 routes.post('/transactions', AuthTenantId, TransactionMiddleware, TransactionController.HandleSaveTransaction)
 routes.delete('/transactions/delete/:id', AuthTenantId, TransactionMiddlewareDelete, TransactionController.HandleDeleteTransaction)
+routes.get('/transactions/recurring', AuthTenantId, RecurringTransactionController.list)
+routes.post('/transactions/recurring', AuthTenantId, CreateRecurringTransactionMiddleware, RecurringTransactionController.create)
+routes.put('/transactions/recurring/:id', AuthTenantId, UpdateRecurringTransactionMiddleware, RecurringTransactionController.updateStatus)
+routes.delete('/transactions/recurring/:id', AuthTenantId, RecurringTransactionController.remove)
 
 routes.post('/budgets', AuthTenantId, checkPlanLimit('budgets'), BudgetMiddleware, BudgetController.CreateBudget)
 routes.delete('/budgets/delete/:id', AuthTenantId, DeleteBudgetMiddleware, BudgetController.DeleteBudget)
