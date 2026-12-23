@@ -8,6 +8,7 @@ import {
   TrendingDown,
   ChevronDown,
   Plus,
+  CalendarClock,
   Trash2,
   Check,
 } from "lucide-react";
@@ -24,12 +25,14 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "../contexts/ToastContext";
 import { UpgradeModal } from "../components/UpgradeModal";
 import { useAuth } from "../contexts/authContext";
+import { RecurringTransactionsModal } from "../components/RecurringTransactionsModal";
 
 const Transactions = () => {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [openModal, setOpenModal] = useState(false);
+  const [recurringModalOpen, setRecurringModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const { User } = useAuth();
   const isPro = User?.subscription?.plan === "Pro" || User?.subscription?.plan === "Business";
@@ -230,13 +233,22 @@ const Transactions = () => {
                   {t("transactions.subtitle")}
                 </p>
               </div>
-              <button
-                className={`flex items-center justify-center gap-2 px-5 py-3 ${theme.activeBg} rounded-xl text-[14px] font-semibold transition-all hover:scale-[1.02] w-full sm:w-auto shrink-0 sm:mt-20 z-[20]`}
-                onClick={() => setOpenModal(true)}
-              >
-                <Plus className="w-5 h-5" />
-                {t("transactions.newTransaction")}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0 sm:mt-20 z-[20]">
+                <button
+                  className="flex items-center justify-center gap-2 px-5 py-3 bg-white/5 border border-white/10 rounded-xl text-[14px] font-semibold transition-all hover:bg-white/10 w-full sm:w-auto"
+                  onClick={() => setRecurringModalOpen(true)}
+                >
+                  <CalendarClock className="w-5 h-5" />
+                  {t("transactions.recurring.manage")}
+                </button>
+                <button
+                  className={`flex items-center justify-center gap-2 px-5 py-3 ${theme.activeBg} rounded-xl text-[14px] font-semibold transition-all hover:scale-[1.02] w-full sm:w-auto`}
+                  onClick={() => setOpenModal(true)}
+                >
+                  <Plus className="w-5 h-5" />
+                  {t("transactions.newTransaction")}
+                </button>
+              </div>
             </div>
 
             <section className="flex flex-col items-center justify-center w-full">
@@ -547,6 +559,12 @@ const Transactions = () => {
           onSave={HandleSaveTransaction}
         />
       </div>
+
+      <RecurringTransactionsModal
+        isOpen={recurringModalOpen}
+        onClose={() => setRecurringModalOpen(false)}
+        onChanged={getTransactions}
+      />
 
       <UpgradeModal
         isOpen={upgradeModalOpen}
