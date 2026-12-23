@@ -5,8 +5,10 @@ import { TwoFactorController } from '../controllers/TwoFactorController'
 import { Router } from 'express'
 import { LoginUserMiddleware, SignUpUserMiddleware } from '../middlewares/UserMiddleware'
 import { TransactionController } from '../controllers/TransactionController'
+import { ImportTransactionsController } from '../controllers/ImportTransactionsController'
 import { RecurringTransactionController } from '../controllers/RecurringTransactionController'
 import { TransactionMiddleware, TransactionMiddlewareDelete } from '../middlewares/TransactionMiddleware'
+import { ImportTransactionsMiddleware } from '../middlewares/ImportTransactionsMiddleware'
 import {
     CreateRecurringTransactionMiddleware,
     UpdateRecurringTransactionMiddleware,
@@ -38,6 +40,7 @@ routes.post('/auth/github', UserController.GitHubLoginController)
 
 routes.get('/transactions', AuthTenantId, TransactionController.getTransaction)
 routes.post('/transactions', AuthTenantId, TransactionMiddleware, TransactionController.HandleSaveTransaction)
+routes.post('/transactions/import', AuthTenantId, ImportTransactionsMiddleware, ImportTransactionsController.import)
 routes.delete('/transactions/delete/:id', AuthTenantId, TransactionMiddlewareDelete, TransactionController.HandleDeleteTransaction)
 routes.get('/transactions/recurring', AuthTenantId, RecurringTransactionController.list)
 routes.post('/transactions/recurring', AuthTenantId, CreateRecurringTransactionMiddleware, RecurringTransactionController.create)
