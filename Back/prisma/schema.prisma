@@ -14,6 +14,7 @@ model Tenant {
   recurringTransactions RecurringTransaction[]
   budgets               Budget[]
   savingGoals           SavingGoal[]
+  debts                 Debt[]
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 }
@@ -119,6 +120,44 @@ model SavingGoal {
   tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+}
+
+model Debt {
+  id                  String            @id @default(uuid())
+  name                String
+  creditor            String
+  principal           Decimal           @db.Decimal(12, 2)
+  monthlyInterestRate Decimal           @db.Decimal(7, 4)
+  installmentCount    Int
+  installmentAmount   Decimal           @db.Decimal(12, 2)
+  totalAmount         Decimal           @db.Decimal(12, 2)
+  remainingAmount     Decimal           @db.Decimal(12, 2)
+  status              String            @default("active")
+  tenantId            String
+  tenant              Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  installments        DebtInstallment[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([tenantId, status])
+}
+
+model DebtInstallment {
+  id                String    @id @default(uuid())
+  debtId            String
+  debt              Debt      @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  installmentNumber Int
+  dueDate           DateTime
+  amount            Decimal   @db.Decimal(12, 2)
+  principalAmount   Decimal   @db.Decimal(12, 2)
+  interestAmount    Decimal   @db.Decimal(12, 2)
+  status            String    @default("pending")
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([debtId, installmentNumber])
+  @@index([status, dueDate])
 }
 
 model NotificationPreference {

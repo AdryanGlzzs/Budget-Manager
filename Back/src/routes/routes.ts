@@ -5,6 +5,8 @@ import { TwoFactorController } from '../controllers/TwoFactorController'
 import { Router } from 'express'
 import { LoginUserMiddleware, SignUpUserMiddleware } from '../middlewares/UserMiddleware'
 import { TransactionController } from '../controllers/TransactionController'
+import { DebtController } from '../controllers/DebtController'
+import { CreateDebtMiddleware } from '../middlewares/DebtMiddleware'
 import { ImportTransactionsController } from '../controllers/ImportTransactionsController'
 import { RecurringTransactionController } from '../controllers/RecurringTransactionController'
 import { TransactionMiddleware, TransactionMiddlewareDelete } from '../middlewares/TransactionMiddleware'
@@ -42,6 +44,10 @@ routes.get('/transactions', AuthTenantId, TransactionController.getTransaction)
 routes.post('/transactions', AuthTenantId, TransactionMiddleware, TransactionController.HandleSaveTransaction)
 routes.post('/transactions/import', AuthTenantId, ImportTransactionsMiddleware, ImportTransactionsController.import)
 routes.delete('/transactions/delete/:id', AuthTenantId, TransactionMiddlewareDelete, TransactionController.HandleDeleteTransaction)
+routes.get('/debts', AuthTenantId, DebtController.list)
+routes.post('/debts', AuthTenantId, CreateDebtMiddleware, DebtController.create)
+routes.post('/debts/:debtId/installments/:installmentId/pay', AuthTenantId, DebtController.payInstallment)
+routes.delete('/debts/:id', AuthTenantId, DebtController.remove)
 routes.get('/transactions/recurring', AuthTenantId, RecurringTransactionController.list)
 routes.post('/transactions/recurring', AuthTenantId, CreateRecurringTransactionMiddleware, RecurringTransactionController.create)
 routes.put('/transactions/recurring/:id', AuthTenantId, UpdateRecurringTransactionMiddleware, RecurringTransactionController.updateStatus)
