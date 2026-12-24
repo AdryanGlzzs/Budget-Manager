@@ -1,22 +1,12 @@
-import {
-  X,
-  Coffee,
-  ShoppingCart,
-  Car,
-  Home,
-  Heart,
-  Briefcase,
-  Utensils,
-  Gamepad2,
-  Zap,
-} from "lucide-react";
-import React, { useState } from "react";
+import { X } from "lucide-react";
+import { useState } from "react";
 import { api } from "../services/api";
 
 type TransactionModalProps = {
   Isopen: boolean;
   close: () => void;
   onSave: (transaction: TransactionProps) => void;
+  editingTransaction?: TransactionProps | null;
 };
 
 export interface TransactionProps {
@@ -75,11 +65,19 @@ export const TransactionModal = ({
   Isopen,
   close,
   onSave,
+  editingTransaction,
 }: TransactionModalProps) => {
-  const [formProps, setFormProps] = useState<TransactionProps>(initialForm);
+  const [formProps, setFormProps] = useState<TransactionProps>(() => {
+    if (editingTransaction) {
+      return {
+        ...editingTransaction,
+        date: editingTransaction.date?.toString().split("T")[0] || initialForm.date,
+      };
+    }
+    return initialForm;
+  });
 
-
-  const HandleChange = (field: keyof TransactionProps, value: any) => {
+  const HandleChange = (field: keyof TransactionProps, value: string | number | boolean) => {
     setFormProps((prev) => ({
       ...prev,
       [field]: value,
@@ -98,9 +96,9 @@ export const TransactionModal = ({
         status: typeof formProps.status === "boolean" ? formProps.status : true,
       };
 
-      const req = await api.post('/transactions', dataTransaction);
-
-      console.log(req);
+      const req = editingTransaction
+        ? await api.put(`/transactions/edit/${editingTransaction.id}`, dataTransaction)
+        : await api.post('/transactions', dataTransaction);
 
       onSave(req.data.data);
 
@@ -129,7 +127,7 @@ export const TransactionModal = ({
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h2 className="text-[21px] font-bold text-white">
-                  Nova Transação
+                  {editingTransaction ? "Editar Transação" : "Nova Transação"}
                 </h2>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${formProps.type === "revenue"

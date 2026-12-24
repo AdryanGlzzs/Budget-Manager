@@ -11,6 +11,7 @@ import {
   FileUp,
   Trash2,
   Check,
+  Pencil,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -33,6 +34,7 @@ const Transactions = () => {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [openModal, setOpenModal] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<TransactionProps | null>(null);
   const [recurringModalOpen, setRecurringModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
@@ -54,12 +56,22 @@ const Transactions = () => {
   };
 
   useEffect(() => {
-    getTransactions();
+    const timeoutId = window.setTimeout(() => {
+      void getTransactions();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   const HandleSaveTransaction = (NewTransaction: TransactionProps) => {
-    setTransactions((prev) => [...prev, NewTransaction]);
+    setTransactions((prev) => {
+      const existingIndex = prev.findIndex((item) => item.id === NewTransaction.id);
+      if (existingIndex >= 0) {
+        return prev.map((item) => item.id === NewTransaction.id ? NewTransaction : item);
+      }
+      return [...prev, NewTransaction];
+    });
     setOpenModal(false);
+    setEditingTransaction(null);
   };
 
   const HandleRemove = async (id: string) => {
@@ -70,6 +82,16 @@ const Transactions = () => {
     } catch (error) {
       console.error("Erro ao deletar transação:", error);
     }
+  };
+
+  const HandleEdit = (transactionToEdit: TransactionProps) => {
+    setEditingTransaction(transactionToEdit);
+    setOpenModal(true);
+  };
+
+  const closeTransactionModal = () => {
+    setOpenModal(false);
+    setEditingTransaction(null);
   };
 
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
@@ -245,7 +267,10 @@ const Transactions = () => {
                 </button>
                 <button
                   className={`flex items-center justify-center gap-2 px-5 py-3 ${theme.activeBg} rounded-xl text-[14px] font-semibold transition-all hover:scale-[1.02] w-full sm:w-auto`}
-                  onClick={() => setOpenModal(true)}
+                  onClick={() => {
+                    setEditingTransaction(null);
+                    setOpenModal(true);
+                  }}
                 >
                   <Plus className="w-5 h-5" />
                   {t("transactions.newTransaction")}
@@ -437,12 +462,22 @@ const Transactions = () => {
                                 <span className="w-4 inline-block text-center">{tr.type === "revenue" ? "+" : "-"}</span>
                                 <span>{formatCurrency(Math.abs(tr.amount))}</span>
                               </div>
-                              <button
-                                onClick={() => HandleRemove(tr.id)}
-                                className="p-2 bg-red-500/10 text-red-400 rounded-lg z-20"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => HandleEdit(tr)}
+                                  aria-label={t("common.edit")}
+                                  className="p-2 bg-white/5 text-gray-300 rounded-lg z-20"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => HandleRemove(tr.id)}
+                                  aria-label={t("common.delete")}
+                                  className="p-2 bg-red-500/10 text-red-400 rounded-lg z-20"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
 
@@ -529,12 +564,22 @@ const Transactions = () => {
                           </div>
 
                           <div className="col-span-1 text-right">
-                            <button
-                              onClick={() => HandleRemove(tr.id)}
-                              className="p-2 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-all duration-200 opacity-0 group-hover/item:opacity-100"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex justify-end gap-1 opacity-0 group-hover/item:opacity-100 transition-all duration-200">
+                              <button
+                                onClick={() => HandleEdit(tr)}
+                                aria-label={t("common.edit")}
+                                className="p-2 text-gray-500 hover:text-purple-400 hover:bg-purple-400/10 rounded-xl"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => HandleRemove(tr.id)}
+                                aria-label={t("common.delete")}
+                                className="p-2 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-xl"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -563,9 +608,11 @@ const Transactions = () => {
 
       <div>
         <TransactionModal
+          key={editingTransaction?.id || "new"}
           Isopen={openModal}
-          close={() => setOpenModal(false)}
+          close={closeTransactionModal}
           onSave={HandleSaveTransaction}
+          editingTransaction={editingTransaction}
         />
       </div>
 
