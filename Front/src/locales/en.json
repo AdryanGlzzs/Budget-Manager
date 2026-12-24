@@ -29,6 +29,7 @@
   },
   "notifications": {
     "title": "Notification Preferences",
+    "deliveryInfo": "Selected notifications are sent to the email address on your account.",
     "loading": "Loading preferences...",
     "saveButton": "Save Preferences",
     "savingButton": "Saving...",
@@ -37,19 +38,19 @@
     "items": {
       "transactions": {
         "title": "Transactions",
-        "description": "Receive notifications for every completed transaction"
+        "description": "Receive an email for every completed transaction"
       },
       "budgetAlerts": {
         "title": "Budget Alerts",
-        "description": "Alerts when approaching your budget limits"
+        "description": "Emails when a budget reaches 80% and 100% of its limit"
       },
       "savingsGoals": {
         "title": "Savings Goals",
-        "description": "Updates on your savings progress"
+        "description": "Emails when a goal reaches 25%, 50%, 75%, and 100%"
       },
       "monthlyReports": {
         "title": "Monthly Reports",
-        "description": "Detailed monthly reports of your financial summary"
+        "description": "Receive a financial summary by email at the beginning of each month"
       },
       "marketing": {
         "title": "News & Product",

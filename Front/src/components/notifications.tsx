@@ -102,6 +102,9 @@ export const Notifications = () => {
         <h2 className="text-lg font-bold tracking-tight mb-6">
           {t("notifications.title")}
         </h2>
+        <p className="mb-6 -mt-4 text-sm text-zinc-400">
+          {t("notifications.deliveryInfo")}
+        </p>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-12 text-zinc-400 gap-3">

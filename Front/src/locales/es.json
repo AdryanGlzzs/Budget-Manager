@@ -29,6 +29,7 @@
   },
   "notifications": {
     "title": "Preferencias de Notificación",
+    "deliveryInfo": "Las notificaciones seleccionadas se enviarán al correo electrónico de tu cuenta.",
     "loading": "Cargando preferencias...",
     "saveButton": "Guardar Preferencias",
     "savingButton": "Guardando...",
@@ -37,19 +38,19 @@
     "items": {
       "transactions": {
         "title": "Transacciones",
-        "description": "Recibe notificaciones por cada transacción realizada"
+        "description": "Recibe un correo por cada transacción completada"
       },
       "budgetAlerts": {
         "title": "Alertas de Presupuesto",
-        "description": "Alertas al acercarte a los límites de tu presupuesto"
+        "description": "Correos cuando un presupuesto alcance el 80% y el 100% de su límite"
       },
       "savingsGoals": {
         "title": "Metas de Ahorro",
-        "description": "Actualizaciones sobre el progreso de tus ahorros"
+        "description": "Correos al alcanzar el 25%, 50%, 75% y 100% de la meta"
       },
       "monthlyReports": {
         "title": "Informes Mensuales",
-        "description": "Informes mensuales detallados de tu resumen financiero"
+        "description": "Recibe un resumen financiero por correo al inicio de cada mes"
       },
       "marketing": {
         "title": "Novedades y Producto",
