@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { notifyTransactionCreated } from "../services/EmailNotificationService";
 
 export class TransactionController {
 
@@ -20,6 +21,8 @@ export class TransactionController {
                     tenantId: req.tenantId!
                 }
             });
+
+            await notifyTransactionCreated(req.tenantId!, transaction);
 
             return res.status(201).json({
                 message: "Transação criada com sucesso",

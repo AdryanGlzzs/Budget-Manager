@@ -1,5 +1,6 @@
 ﻿import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { notifyBudgetThresholdCrossed } from "../services/EmailNotificationService";
 
 export class BudgetController {
     static async CreateBudget(req: Request, res: Response) {
@@ -18,6 +19,8 @@ export class BudgetController {
                     tenantId: req.tenantId!
                 }
             })
+
+            await notifyBudgetThresholdCrossed(req.tenantId!, createBudget, 0);
 
             res.status(201).json({
                 message: "Orçamento criado com Sucesso",
@@ -68,6 +71,11 @@ export class BudgetController {
         }
 
         try {
+            const previousBudget = await req.prisma.budget.findFirst({
+                where: { id: String(id) },
+                select: { spent: true },
+            });
+
             const editBudget = await req.prisma.budget.update({
                 where: {
                     id: String(id)
@@ -81,6 +89,14 @@ export class BudgetController {
                     period
                 }
             })
+
+            if (previousBudget) {
+                await notifyBudgetThresholdCrossed(
+                    req.tenantId!,
+                    editBudget,
+                    Number(previousBudget.spent),
+                );
+            }
 
             return res.status(200).json({
                 message: 'Orçamento atualizado com sucesso!',

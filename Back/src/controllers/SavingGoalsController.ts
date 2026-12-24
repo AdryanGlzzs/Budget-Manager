@@ -1,4 +1,5 @@
 import { Request, Response } from "express"
+import { notifySavingsGoalMilestone } from "../services/EmailNotificationService"
 
 function parseDate(dateStr?: string | Date | null): Date | null {
   if (!dateStr) return null
@@ -35,6 +36,8 @@ export class SavingGoalsController {
           tenantId: req.tenantId!
         }
       })
+
+      await notifySavingsGoalMilestone(req.tenantId!, response, 0)
 
       return res.status(201).json({
         message: "Meta criada",
@@ -105,6 +108,11 @@ export class SavingGoalsController {
     }
 
     try {
+      const previousGoal = await req.prisma.savingGoal.findFirst({
+        where: { id: String(id) },
+        select: { current: true },
+      })
+
       const editResponse = await req.prisma.savingGoal.update({
         where: {
           id: String(id)
@@ -117,6 +125,14 @@ export class SavingGoalsController {
           deadline: parseDate(deadline)
         }
       })
+
+      if (previousGoal) {
+        await notifySavingsGoalMilestone(
+          req.tenantId!,
+          editResponse,
+          Number(previousGoal.current),
+        )
+      }
 
       return res.status(200).json({
         message: "Meta editada com sucesso",

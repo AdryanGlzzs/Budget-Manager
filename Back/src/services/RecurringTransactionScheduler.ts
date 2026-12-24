@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
+import { notifyTransactionCreated } from "./EmailNotificationService";
 
 type Frequency = "daily" | "weekly" | "monthly" | "yearly";
 
@@ -61,15 +62,15 @@ async function processRecurringTransaction(
     );
     const remainsActive = !recurring.endAt || nextRunAt <= recurring.endAt;
 
-    const created = await prisma.$transaction(async (transaction) => {
+    const createdTransaction = await prisma.$transaction(async (transaction) => {
       const claimed = await transaction.recurringTransaction.updateMany({
         where: { id: recurring.id, active: true, nextRunAt: occurrenceDate },
         data: { nextRunAt, active: remainsActive },
       });
 
-      if (claimed.count === 0) return false;
+      if (claimed.count === 0) return null;
 
-      await transaction.transaction.create({
+      return transaction.transaction.create({
         data: {
           name: recurring.name,
           category: recurring.category,
@@ -84,10 +85,10 @@ async function processRecurringTransaction(
         },
       });
 
-      return true;
     });
 
-    if (!created) return;
+    if (!createdTransaction) return;
+    await notifyTransactionCreated(recurring.tenantId, createdTransaction);
     occurrenceDate = nextRunAt;
   }
 }

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { notifyTransactionsCreated } from "../services/EmailNotificationService";
 
 export class ImportTransactionsController {
   static async import(req: Request, res: Response) {
@@ -15,7 +16,7 @@ export class ImportTransactionsController {
         }>;
       };
 
-      const result = await req.prisma.transaction.createMany({
+      const createdTransactions = await req.prisma.transaction.createManyAndReturn({
         data: transactions.map((transaction) => ({
           ...transaction,
           color: transaction.color || (transaction.type === "revenue" ? "#22C55E" : "#EF4444"),
@@ -24,9 +25,11 @@ export class ImportTransactionsController {
         })),
       });
 
+      await notifyTransactionsCreated(req.tenantId!, createdTransactions);
+
       return res.status(201).json({
         message: "Transações importadas com sucesso",
-        importedCount: result.count,
+        importedCount: createdTransactions.length,
       });
     } catch (error) {
       console.error("Erro ao importar transações:", error);
