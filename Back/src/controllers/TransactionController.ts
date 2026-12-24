@@ -4,6 +4,57 @@ import { notifyTransactionCreated } from "../services/EmailNotificationService";
 
 export class TransactionController {
 
+    static async HandleUpdateTransaction(req: Request, res: Response) {
+        const { id } = req.params
+        if (typeof id !== "string") {
+            return res.status(400).json({ message: "ID inválido." })
+        }
+
+        try {
+            const { name, category, date, amount, color, type, status } = req.body
+
+            const updated = await req.prisma.transaction.updateMany({
+                where: { id },
+                data: {
+                    name,
+                    category,
+                    date: new Date(date),
+                    amount,
+                    color,
+                    type,
+                    status,
+                },
+            })
+
+            if (updated.count === 0) {
+                return res.status(404).json({ message: "Transação não encontrada" })
+            }
+
+            const transaction = await req.prisma.transaction.findFirst({
+                where: { id },
+            })
+
+            if (!transaction) {
+                return res.status(404).json({ message: "Transação não encontrada" })
+            }
+
+            if (transaction.status) {
+                await notifyTransactionCreated(req.tenantId!, transaction)
+            }
+
+            return res.status(200).json({
+                message: "Transação atualizada com sucesso",
+                data: transaction,
+            })
+        } catch (error) {
+            console.error("Erro ao atualizar transação:", error)
+            return res.status(500).json({
+                message: "Erro interno do servidor ao atualizar transação",
+                error: error instanceof Error ? error.message : String(error),
+            })
+        }
+    }
+
     static async HandleSaveTransaction(req: Request, res: Response) {
         try {
             const { name, category, date, amount, color, type, status } = req.body;

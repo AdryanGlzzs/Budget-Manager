@@ -9,7 +9,7 @@ import { DebtController } from '../controllers/DebtController'
 import { CreateDebtMiddleware } from '../middlewares/DebtMiddleware'
 import { ImportTransactionsController } from '../controllers/ImportTransactionsController'
 import { RecurringTransactionController } from '../controllers/RecurringTransactionController'
-import { TransactionMiddleware, TransactionMiddlewareDelete } from '../middlewares/TransactionMiddleware'
+import { TransactionMiddleware, TransactionMiddlewareDelete, TransactionMiddlewareUpdate } from '../middlewares/TransactionMiddleware'
 import { ImportTransactionsMiddleware } from '../middlewares/ImportTransactionsMiddleware'
 import {
     CreateRecurringTransactionMiddleware,
@@ -42,6 +42,7 @@ routes.post('/auth/github', UserController.GitHubLoginController)
 
 routes.get('/transactions', AuthTenantId, TransactionController.getTransaction)
 routes.post('/transactions', AuthTenantId, TransactionMiddleware, TransactionController.HandleSaveTransaction)
+routes.put('/transactions/edit/:id', AuthTenantId, TransactionMiddlewareUpdate, TransactionController.HandleUpdateTransaction)
 routes.post('/transactions/import', AuthTenantId, ImportTransactionsMiddleware, ImportTransactionsController.import)
 routes.delete('/transactions/delete/:id', AuthTenantId, TransactionMiddlewareDelete, TransactionController.HandleDeleteTransaction)
 routes.get('/debts', AuthTenantId, DebtController.list)

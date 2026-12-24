@@ -15,6 +15,27 @@ const schemaDeleteTransaction = z.object({
     id: z.string().uuid()
 })
 
+export const TransactionMiddlewareUpdate = (req: Request, res: Response, next: NextFunction) => {
+    const idResult = schemaDeleteTransaction.safeParse(req.params)
+    if (!idResult.success) {
+        return res.status(400).json({
+            message: "Dados invalidos",
+            errors: idResult.error.issues
+        })
+    }
+
+    const result = SchemaTransaction.safeParse(req.body)
+    if (!result.success) {
+        return res.status(400).json({
+            message: "Dados invalidos ou faltando",
+            errors: result.error.issues
+        })
+    }
+
+    req.body = result.data
+    next()
+}
+
 
 
 export const TransactionMiddleware = (req: Request, res: Response, next: NextFunction) => {
