@@ -364,6 +364,16 @@
       "expense": "Gastos",
       "savings": "Ahorros"
     },
+    "forecast": {
+      "title": "Previsión de saldo",
+      "description": "Estimación basada en el saldo de las transacciones completadas, el promedio de los últimos 3 meses completos y los movimientos futuros y recurrentes registrados.",
+      "days": "{{count}} días",
+      "currentBalance": "Saldo actual registrado",
+      "projectedBalance": "Saldo estimado el {{date}}",
+      "change": "{{amount}} en el período",
+      "balance": "Saldo estimado",
+      "empty": "Registra transacciones o recurrencias para ver una previsión."
+    },
     "categoryChart": {
       "title": "Gastos por Categoría",
       "empty": "No hay gastos registrados todavía.",

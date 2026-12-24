@@ -9,6 +9,7 @@ import {
   Cell,
   XAxis,
   YAxis,
+  ReferenceLine,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
@@ -18,6 +19,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Download,
+  TrendingUp,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -27,9 +29,14 @@ import { UpgradeModal } from "../components/UpgradeModal";
 import { useAuth } from "../contexts/authContext";
 import { useThemeColors } from "../contexts/ThemeContext";
 import { formatCurrency } from "../utils/formatCurrency";
+import { formatDate } from "../utils/formatDate";
 import { api } from "../services/api";
 import type { TransactionProps } from "../components/TransactionModal";
 import type { Goalsprops } from "../components/SavingGoalsModal";
+import {
+  forecastBalance,
+  type ForecastRecurringTransaction,
+} from "../utils/forecastBalance";
 
 const Analytics = () => {
   const { t } = useTranslation();
@@ -37,11 +44,13 @@ const Analytics = () => {
   const { accentColor, themeAccentColors } = useThemeColors();
   const theme = themeAccentColors[accentColor];
   const [transaction, setTransaction] = useState<TransactionProps[]>([]);
+  const [recurringTransactions, setRecurringTransactions] = useState<ForecastRecurringTransaction[]>([]);
   const [, setSavings] = useState<Goalsprops[]>([]);
 
   const [selectedPeriod, setSelectedPeriod] = useState<"6months" | "12months" | "thisYear" | "all">("6months");
   const [selectedView, setSelectedView] = useState<"visão geral" | "receita" | "despesas">("visão geral");
   const [selectedWeeklyMonth, setSelectedWeeklyMonth] = useState<string>("");
+  const [forecastHorizon, setForecastHorizon] = useState<30 | 60 | 90>(30);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const { User } = useAuth();
   const isPro = User?.subscription?.plan === "Pro" || User?.subscription?.plan === "Business";
@@ -68,10 +77,38 @@ const Analytics = () => {
     }
   };
 
+  const getRecurringTransactions = async () => {
+    try {
+      const response = await api.get("/transactions/recurring");
+      if (response?.data?.data) {
+        setRecurringTransactions(response.data.data);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar recorrências para previsão:", error);
+    }
+  };
+
   useEffect(() => {
     getTransactions();
     getSavingGoals();
+    getRecurringTransactions();
   }, []);
+
+  const balanceForecast = forecastBalance(
+    transaction,
+    recurringTransactions,
+    forecastHorizon,
+  );
+  const forecastEndDate = balanceForecast.points.at(-1)?.date;
+  const forecastChange = balanceForecast.projectedBalance - balanceForecast.currentBalance;
+  const hasForecastInputs = transaction.length > 0 || recurringTransactions.length > 0;
+  const forecastChartData = balanceForecast.points.map((point) => ({
+    ...point,
+    label: formatDate(new Date(`${point.date}T12:00:00`), { month: "short", day: "numeric" }),
+  }));
+  const forecastTicks = forecastChartData.filter((_, index) =>
+    index === 0 || index === forecastChartData.length - 1 || index % 15 === 0,
+  ).map((point) => point.date);
 
   const isDateInPeriod = (dateStr?: string) => {
     if (!dateStr) return false;
@@ -639,6 +676,123 @@ const Analytics = () => {
                       )}
                     </AreaChart>
                   </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="relative group md:col-span-2">
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-cyan-500/10 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
+                <div className="relative bg-gradient-to-br from-white/10 to-white/[0.02] p-6 rounded-2xl border border-white/10 backdrop-blur-sm">
+                  <div className="flex flex-col gap-5">
+                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <TrendingUp className="w-5 h-5 text-emerald-400" />
+                          <h2 className="text-[20px] font-semibold">
+                            {t("analytics.forecast.title")}
+                          </h2>
+                        </div>
+                        <p className="text-[13px] text-gray-400 max-w-2xl">
+                          {t("analytics.forecast.description")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl shrink-0">
+                        {([30, 60, 90] as const).map((days) => (
+                          <button
+                            key={days}
+                            type="button"
+                            onClick={() => setForecastHorizon(days)}
+                            className={`px-3 py-2 rounded-lg text-[13px] font-medium transition-all ${
+                              forecastHorizon === days
+                                ? theme.activeBg
+                                : "text-gray-400 hover:text-white hover:bg-white/5"
+                            }`}
+                          >
+                            {t("analytics.forecast.days", { count: days })}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                        <p className="text-xs text-gray-400">{t("analytics.forecast.currentBalance")}</p>
+                        <p className="mt-1 text-xl font-bold">{formatCurrency(balanceForecast.currentBalance)}</p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                        <p className="text-xs text-gray-400">
+                          {t("analytics.forecast.projectedBalance", { date: forecastEndDate
+                            ? formatDate(new Date(`${forecastEndDate}T12:00:00`))
+                            : "" })}
+                        </p>
+                        <p className={`mt-1 text-xl font-bold ${forecastChange >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          {formatCurrency(balanceForecast.projectedBalance)}
+                        </p>
+                        <p className={`mt-1 text-xs ${forecastChange >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          {t("analytics.forecast.change", { amount: formatCurrency(forecastChange) })}
+                        </p>
+                      </div>
+                    </div>
+
+                    {hasForecastInputs ? (
+                      <ResponsiveContainer width="100%" height={280}>
+                        <AreaChart data={forecastChartData}>
+                          <defs>
+                            <linearGradient id="forecastBalanceFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
+                              <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1a1a2e" vertical={false} />
+                          <XAxis
+                            dataKey="date"
+                            ticks={forecastTicks}
+                            tickFormatter={(value: string) =>
+                              formatDate(new Date(`${value}T12:00:00`), { month: "short", day: "numeric" })
+                            }
+                            stroke="#6B7280"
+                            style={{ fontSize: "11px" }}
+                          />
+                          <YAxis
+                            stroke="#6B7280"
+                            style={{ fontSize: "11px" }}
+                            tickFormatter={(value: number) => formatCurrency(value)}
+                            width={90}
+                          />
+                          <Tooltip
+                            labelFormatter={(value: string) =>
+                              formatDate(new Date(`${value}T12:00:00`))
+                            }
+                            formatter={(value: number | undefined) => [
+                              formatCurrency(Number(value) || 0),
+                              t("analytics.forecast.balance"),
+                            ]}
+                            contentStyle={{
+                              backgroundColor: "#0a0a14",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "12px",
+                            }}
+                          />
+                          <ReferenceLine
+                            y={balanceForecast.currentBalance}
+                            stroke="#9CA3AF"
+                            strokeDasharray="4 4"
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="balance"
+                            name="balance"
+                            stroke="#10B981"
+                            strokeWidth={2}
+                            fill="url(#forecastBalanceFill)"
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] py-12 text-center text-sm text-gray-400">
+                        {t("analytics.forecast.empty")}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 

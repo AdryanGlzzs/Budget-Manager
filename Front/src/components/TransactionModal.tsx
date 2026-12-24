@@ -28,6 +28,7 @@ export interface TransactionProps {
   color: string;
   type: "expense" | "revenue";
   status: boolean;
+  recurringRuleId?: string | null;
 }
 
 const initialForm: TransactionProps = {

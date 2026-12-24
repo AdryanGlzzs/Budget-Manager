@@ -364,6 +364,16 @@
       "expense": "Expenses",
       "savings": "Savings"
     },
+    "forecast": {
+      "title": "Balance forecast",
+      "description": "Estimate based on the balance of completed transactions, the average of the last 3 full months, and registered future and recurring entries.",
+      "days": "{{count}} days",
+      "currentBalance": "Recorded current balance",
+      "projectedBalance": "Estimated balance on {{date}}",
+      "change": "{{amount}} over the period",
+      "balance": "Estimated balance",
+      "empty": "Add transactions or recurring entries to see a forecast."
+    },
     "categoryChart": {
       "title": "Spending by Category",
       "empty": "No expenses recorded yet.",
