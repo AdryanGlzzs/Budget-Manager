@@ -130,11 +130,11 @@
     "exportSuccess": "Transações exportadas com sucesso!",
     "exportEmpty": "Nenhuma transação para exportar.",
     "import": {
-      "button": "Importar CSV",
+      "button": "Importar extrato",
       "title": "Importar transações",
-      "subtitle": "Selecione um arquivo CSV para revisar os dados antes de importar.",
-      "chooseFile": "Escolha um arquivo CSV",
-      "fileLimit": "Máximo de 5 MB e 500 transações por importação.",
+      "subtitle": "Selecione um arquivo CSV ou extrato OFX/QFX para revisar os dados antes de importar.",
+      "chooseFile": "Escolha um arquivo CSV, OFX ou QFX",
+      "fileLimit": "Máximo de 5 MB e 500 transações por importação. OFX/QFX é analisado localmente no navegador.",
       "selectFile": "Selecionar arquivo",
       "close": "Fechar importação",
       "preview": "Pré-visualização",
@@ -147,13 +147,15 @@
       "importButton": "Importar {{count}} transações",
       "importing": "Importando...",
       "success": "{{count}} transações importadas com sucesso.",
+      "successWithDuplicates": "{{count}} transações importadas; {{duplicates}} duplicadas ignoradas.",
       "errors": {
-        "csvOnly": "Selecione um arquivo com extensão .csv.",
+        "csvOnly": "Selecione um arquivo .csv, .ofx ou .qfx.",
         "fileTooLarge": "O arquivo excede o limite de 5 MB.",
         "tooManyRows": "O arquivo excede o limite de {{limit}} transações.",
         "emptyFile": "O arquivo não contém transações para importar.",
-        "invalidCsv": "Não foi possível ler o CSV. Verifique as aspas e o formato do arquivo.",
+        "invalidCsv": "Não foi possível ler o arquivo. Verifique o formato e os dados.",
         "invalidHeaders": "Cabeçalhos obrigatórios ausentes.",
+        "bankTransaction": "Transação inválida no extrato bancário.",
         "importFailed": "Não foi possível importar as transações."
       },
       "fields": {

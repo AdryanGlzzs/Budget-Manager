@@ -11,6 +11,7 @@ import {
   type CsvTransactionImportError,
   type CsvTransactionImportRow,
 } from "../utils/parseTransactionsCsv";
+import { decodeOfxFile, parseOfxStatement } from "../utils/parseOfxStatement";
 
 interface ImportTransactionsModalProps {
   isOpen: boolean;
@@ -59,7 +60,8 @@ export const ImportTransactionsModal = ({
     reset();
     if (!file) return;
 
-    if (!file.name.toLowerCase().endsWith(".csv")) {
+    const extension = file.name.toLowerCase().split(".").pop();
+    if (extension !== "csv" && extension !== "ofx" && extension !== "qfx") {
       setFatalError(t("transactions.import.errors.csvOnly"));
       return;
     }
@@ -70,8 +72,10 @@ export const ImportTransactionsModal = ({
     }
 
     try {
-      const content = await file.text();
-      const result = parseTransactionsCsv(content, getPreferredDateFormat());
+      const isOfx = extension === "ofx" || extension === "qfx";
+      const result = isOfx
+        ? await parseOfxStatement(decodeOfxFile(await file.arrayBuffer()))
+        : parseTransactionsCsv(await file.text(), getPreferredDateFormat());
       const rowCount = result.transactions.length + result.errors.length;
 
       setFileName(file.name);
@@ -83,7 +87,7 @@ export const ImportTransactionsModal = ({
         setFatalError(t("transactions.import.errors.emptyFile"));
       }
     } catch (error) {
-      console.error("Erro ao ler arquivo CSV:", error);
+      console.error("Erro ao ler arquivo de importação:", error);
       setFatalError(t("transactions.import.errors.invalidCsv"));
     }
   };
@@ -95,7 +99,13 @@ export const ImportTransactionsModal = ({
       setIsImporting(true);
       const response = await api.post("/transactions/import", { transactions });
       const importedCount = Number(response.data?.importedCount ?? transactions.length);
-      showToast(t("transactions.import.success", { count: importedCount }), "success");
+      const duplicateCount = Number(response.data?.duplicateCount ?? 0);
+      showToast(
+        duplicateCount > 0
+          ? t("transactions.import.successWithDuplicates", { count: importedCount, duplicates: duplicateCount })
+          : t("transactions.import.success", { count: importedCount }),
+        "success",
+      );
       reset();
       onClose();
       onImported();
@@ -144,7 +154,7 @@ export const ImportTransactionsModal = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.ofx,.qfx,text/csv,application/x-ofx"
             className="hidden"
             onChange={(event) => void handleFile(event.target.files?.[0])}
           />
@@ -179,6 +189,8 @@ export const ImportTransactionsModal = ({
                     row: error.row,
                     fields: error.message === "invalidHeaders"
                       ? t("transactions.import.errors.invalidHeaders")
+                      : error.message === "bankTransaction"
+                        ? t("transactions.import.errors.bankTransaction")
                       : error.message.split(",").map((field) => t(`transactions.import.fields.${field}`)).join(", "),
                   })}
                 </li>

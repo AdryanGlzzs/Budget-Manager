@@ -130,11 +130,11 @@
     "exportSuccess": "Transactions exported successfully!",
     "exportEmpty": "No transactions to export.",
     "import": {
-      "button": "Import CSV",
+      "button": "Import statement",
       "title": "Import transactions",
-      "subtitle": "Choose a CSV file and review its data before importing.",
-      "chooseFile": "Choose a CSV file",
-      "fileLimit": "Maximum 5 MB and 500 transactions per import.",
+      "subtitle": "Choose a CSV file or OFX/QFX statement and review its data before importing.",
+      "chooseFile": "Choose a CSV, OFX, or QFX file",
+      "fileLimit": "Maximum 5 MB and 500 transactions per import. OFX/QFX is parsed locally in your browser.",
       "selectFile": "Select file",
       "close": "Close import",
       "preview": "Preview",
@@ -147,13 +147,15 @@
       "importButton": "Import {{count}} transactions",
       "importing": "Importing...",
       "success": "{{count}} transactions imported successfully.",
+      "successWithDuplicates": "{{count}} transactions imported; {{duplicates}} duplicates skipped.",
       "errors": {
-        "csvOnly": "Choose a file with the .csv extension.",
+        "csvOnly": "Choose a .csv, .ofx, or .qfx file.",
         "fileTooLarge": "The file exceeds the 5 MB limit.",
         "tooManyRows": "The file exceeds the {{limit}}-transaction limit.",
         "emptyFile": "The file contains no transactions to import.",
-        "invalidCsv": "Could not read the CSV. Check the quotes and file format.",
+        "invalidCsv": "Could not read the file. Check its format and data.",
         "invalidHeaders": "Required headers are missing.",
+        "bankTransaction": "Invalid transaction in bank statement.",
         "importFailed": "Could not import transactions."
       },
       "fields": {

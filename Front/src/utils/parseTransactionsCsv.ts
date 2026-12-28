@@ -2,6 +2,7 @@ import type { TransactionProps } from "../components/TransactionModal";
 
 export interface CsvTransactionImportRow extends Omit<TransactionProps, "id"> {
   id?: never;
+  importKey?: string;
 }
 
 export interface CsvTransactionImportError {
