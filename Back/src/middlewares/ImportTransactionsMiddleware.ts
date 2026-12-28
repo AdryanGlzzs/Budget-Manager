@@ -9,10 +9,20 @@ const importedTransactionSchema = z.object({
   type: z.enum(["expense", "revenue"]),
   color: z.string().trim().max(20).optional(),
   status: z.boolean().default(true),
+  importKey: z.string().trim().min(1).max(500).optional(),
 });
 
 const importTransactionsSchema = z.object({
   transactions: z.array(importedTransactionSchema).min(1).max(500),
+}).superRefine(({ transactions }, context) => {
+  const hasImportKeys = transactions.some((transaction) => transaction.importKey);
+  if (hasImportKeys && transactions.some((transaction) => !transaction.importKey)) {
+    context.addIssue({
+      code: "custom",
+      path: ["transactions"],
+      message: "As chaves de importação devem ser fornecidas para todas as transações ou para nenhuma",
+    });
+  }
 });
 
 export const ImportTransactionsMiddleware = (
