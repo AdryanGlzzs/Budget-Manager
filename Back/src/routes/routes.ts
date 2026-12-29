@@ -5,6 +5,7 @@ import { TwoFactorController } from '../controllers/TwoFactorController'
 import { Router } from 'express'
 import { LoginUserMiddleware, SignUpUserMiddleware } from '../middlewares/UserMiddleware'
 import { TransactionController } from '../controllers/TransactionController'
+import { FinancialCalendarController } from '../controllers/FinancialCalendarController'
 import { DebtController } from '../controllers/DebtController'
 import { CreateDebtMiddleware } from '../middlewares/DebtMiddleware'
 import { ImportTransactionsController } from '../controllers/ImportTransactionsController'
@@ -41,6 +42,7 @@ routes.post('/auth/facebook', UserController.FacebookLoginController)
 routes.post('/auth/github', UserController.GitHubLoginController)
 
 routes.get('/transactions', AuthTenantId, TransactionController.getTransaction)
+routes.get('/calendar', AuthTenantId, FinancialCalendarController.getEvents)
 routes.post('/transactions', AuthTenantId, TransactionMiddleware, TransactionController.HandleSaveTransaction)
 routes.put('/transactions/edit/:id', AuthTenantId, TransactionMiddlewareUpdate, TransactionController.HandleUpdateTransaction)
 routes.post('/transactions/import', AuthTenantId, ImportTransactionsMiddleware, ImportTransactionsController.import)
