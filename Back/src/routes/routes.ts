@@ -36,6 +36,7 @@ routes.post('/login', TurnstileMiddleware,  LoginUserMiddleware, UserController.
 routes.post('/signup', TurnstileMiddleware, SignUpUserMiddleware, UserController.signup)
 routes.post('/logout', AuthMiddleware, SessionController.logout)
 routes.get('/users/me', AuthMiddleware,  UserController.GetUsers)
+routes.get('/users/me/export', AuthMiddleware, UserController.ExportPersonalData)
 routes.put('/users/me', AuthMiddleware, UserController.UpdateUser)
 routes.put('/users/password', AuthMiddleware, UserController.ChangePassword)
 routes.patch('/users/change-password', AuthMiddleware, UserController.ChangePassword)

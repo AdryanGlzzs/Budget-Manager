@@ -5,6 +5,7 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import { startRecurringTransactionScheduler } from './services/RecurringTransactionScheduler'
 import { startEmailNotificationScheduler } from './services/EmailNotificationService'
+import { startPrivacyDataRetentionScheduler } from './services/PrivacyDataLifecycle'
 
 const app = express()
 
@@ -23,6 +24,7 @@ const PORT = 3000;
 
 startRecurringTransactionScheduler();
 startEmailNotificationScheduler();
+startPrivacyDataRetentionScheduler();
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);

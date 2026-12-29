@@ -1,13 +1,15 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod"
 
-const SchemaUserSignUp = z.object({
+export const SchemaUserSignUp = z.object({
     name: z.string().min(3, "O nome tem que ter no minimo 3 caracteres").trim(),
     email: z.string().trim().min(1, "Email é obrigatorio").pipe(z.email("Email invalido")),
     password: z
         .string()
         .min(8, "A senha deve ter no mínimo 8 caracteres"),
-
+    termsAccepted: z.literal(true, "É necessário aceitar os Termos de Serviço."),
+    privacyNoticeAcknowledged: z.literal(true, "É necessário confirmar a leitura da Política de Privacidade."),
+    marketingConsent: z.boolean().default(false),
     confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",
@@ -20,8 +22,6 @@ const SchemaUserLogin = z.object({
 })
 
 export const SignUpUserMiddleware = (req: Request, res: Response, next: NextFunction) => {
-    const { name, email, password, confirmPassword } = req.body
-    
     const result = SchemaUserSignUp.safeParse(req.body)
 
     if (!result.success) {
@@ -30,6 +30,7 @@ export const SignUpUserMiddleware = (req: Request, res: Response, next: NextFunc
         });
     }
 
+    req.body = result.data;
     next()
 }
 

@@ -4,16 +4,49 @@ import { prisma } from "../lib/prisma";
 import bcrypt from "bcrypt";
 import jwt, { verify } from "jsonwebtoken";
 import { authAdmin } from "../firebase/firebase";
+import { MercadoPagoConfig, PreApproval } from "mercadopago";
+import { AuthenticatedRequest } from "../middlewares/AuthMiddleware";
+import {
+  MARKETING_CONSENT_VERSION,
+  PRIVACY_POLICY_VERSION,
+  TERMS_VERSION,
+} from "../privacy/privacyConstants";
 
 interface TokenPayload {
   id: string
 }
 
+function hasRequiredLegalAcknowledgements(body: Request["body"]) {
+  return body?.termsAccepted === true && body?.privacyNoticeAcknowledged === true;
+}
+
+function createAccountData(name: string, email: string, password: string, marketingConsent: boolean) {
+  return {
+    name,
+    email,
+    password,
+    tenant: {
+      create: {
+        name: `${name}'s Workspace`,
+      },
+    },
+    notificationPreferences: {
+      create: { marketing: marketingConsent },
+    },
+    privacyConsentEvents: {
+      create: [
+        { purpose: "terms", version: TERMS_VERSION, granted: true },
+        { purpose: "privacy_notice", version: PRIVACY_POLICY_VERSION, granted: true },
+        { purpose: "marketing_email", version: MARKETING_CONSENT_VERSION, granted: marketingConsent },
+      ],
+    },
+  };
+}
 
 export class UserController {
 
   static async signup(req: Request, res: Response) {
-    const { name, email, password } = req.body;
+    const { name, email, password, marketingConsent } = req.body;
 
     const existingUser = await prisma.user.findUnique({
       where: {
@@ -30,16 +63,7 @@ export class UserController {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        tenant: {
-          create: {
-            name: `${name}'s Workspace`
-          }
-        }
-      }
+      data: createAccountData(name, email, hashedPassword, marketingConsent === true),
     });
 
     const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_FALLBACK
@@ -208,6 +232,122 @@ export class UserController {
     }
   }
 
+  static async ExportPersonalData(req: AuthenticatedRequest, res: Response) {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: "Não autorizado" });
+
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          birthdate: true,
+          address: true,
+          avatarUrl: true,
+          createdAt: true,
+          updatedAt: true,
+          notificationPreferences: {
+            select: {
+              transactions: true,
+              budgetAlerts: true,
+              savingsGoals: true,
+              monthlyReports: true,
+              marketing: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+          privacyConsentEvents: {
+            orderBy: { createdAt: "asc" },
+            select: { purpose: true, version: true, granted: true, createdAt: true },
+          },
+          sessions: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              device: true,
+              browser: true,
+              os: true,
+              ipAddress: true,
+              lastActiveAt: true,
+              createdAt: true,
+            },
+          },
+          emailNotifications: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              notificationKey: true,
+              preferenceKey: true,
+              toEmail: true,
+              subject: true,
+              text: true,
+              status: true,
+              attempts: true,
+              sentAt: true,
+              createdAt: true,
+            },
+          },
+          subscription: {
+            select: {
+              plan: true,
+              status: true,
+              price: true,
+              billingCycle: true,
+              currentPeriodStart: true,
+              currentPeriodEnd: true,
+              cardLastFour: true,
+              cardBrand: true,
+              mercadoPagoPaymentId: true,
+              mercadoPagoSubscriptionId: true,
+              createdAt: true,
+              updatedAt: true,
+              invoices: {
+                orderBy: { date: "asc" },
+                select: {
+                  amount: true,
+                  status: true,
+                  date: true,
+                  pdfUrl: true,
+                  mercadoPagoPaymentId: true,
+                  createdAt: true,
+                },
+              },
+            },
+          },
+          tenant: {
+            select: {
+              createdAt: true,
+              updatedAt: true,
+              transactions: { orderBy: { date: "asc" } },
+              recurringTransactions: { orderBy: { createdAt: "asc" } },
+              budgets: { orderBy: { createdAt: "asc" } },
+              savingGoals: { orderBy: { createdAt: "asc" } },
+              debts: {
+                orderBy: { createdAt: "asc" },
+                include: { installments: { orderBy: { installmentNumber: "asc" } } },
+              },
+            },
+          },
+        },
+      });
+
+      if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
+
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Disposition", `attachment; filename="budget-manager-export-${new Date().toISOString().slice(0, 10)}.json"`);
+      return res.status(200).json({
+        format: "budget-manager-data-export-v1",
+        exportedAt: new Date().toISOString(),
+        data: user,
+      });
+    } catch (error) {
+      console.error("Erro no ExportPersonalData:", error);
+      return res.status(500).json({ message: "Não foi possível exportar seus dados" });
+    }
+  }
+
   static async MeController(req: Request, res: Response) {
 
     const token = req.cookies?.token
@@ -267,17 +407,14 @@ export class UserController {
         where: { email }
       });
       if (!user) {
+        if (!hasRequiredLegalAcknowledgements(req.body)) {
+          return res.status(400).json({
+            code: "PRIVACY_ACKNOWLEDGEMENT_REQUIRED",
+            message: "Para criar a conta, aceite os Termos de Serviço e confirme a leitura da Política de Privacidade.",
+          });
+        }
         user = await prisma.user.create({
-          data: {
-            name: name || "Usuario Google",
-            email,
-            password: "",
-            tenant: {
-              create: {
-                name: `${name || 'Usuario Google'}'s Workspace`
-              }
-            }
-          }
+          data: createAccountData(name || "Usuario Google", email, "", req.body.marketingConsent === true),
         });
       }
       const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_FALLBACK;
@@ -333,17 +470,14 @@ export class UserController {
         where: { email }
       });
       if (!user) {
+        if (!hasRequiredLegalAcknowledgements(req.body)) {
+          return res.status(400).json({
+            code: "PRIVACY_ACKNOWLEDGEMENT_REQUIRED",
+            message: "Para criar a conta, aceite os Termos de Serviço e confirme a leitura da Política de Privacidade.",
+          });
+        }
         user = await prisma.user.create({
-          data: {
-            name: name || "Usuario Facebook",
-            email,
-            password: "",
-            tenant: {
-              create: {
-                name: `${name || 'Usuario Facebook'}'s Workspace`
-              }
-            }
-          }
+          data: createAccountData(name || "Usuario Facebook", email, "", req.body.marketingConsent === true),
         });
       }
       const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_FALLBACK;
@@ -402,17 +536,14 @@ export class UserController {
         where: { email }
       });
       if (!user) {
+        if (!hasRequiredLegalAcknowledgements(req.body)) {
+          return res.status(400).json({
+            code: "PRIVACY_ACKNOWLEDGEMENT_REQUIRED",
+            message: "Para criar a conta, aceite os Termos de Serviço e confirme a leitura da Política de Privacidade.",
+          });
+        }
         user = await prisma.user.create({
-          data: {
-            name: name || "Usuario GitHub",
-            email,
-            password: "",
-            tenant: {
-              create: {
-                name: `${name || 'Usuario GitHub'}'s Workspace`
-              }
-            }
-          }
+          data: createAccountData(name || "Usuario GitHub", email, "", req.body.marketingConsent === true),
         });
       }
       const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_FALLBACK;
@@ -461,10 +592,15 @@ export class UserController {
 
       const { name, phone, birthdate, address, avatarUrl } = req.body;
 
-      let parsedBirthdate: Date | undefined = undefined;
-      if (birthdate) {
-        const d = new Date(birthdate);
-        if (!isNaN(d.getTime())) {
+      let parsedBirthdate: Date | null | undefined;
+      if (birthdate !== undefined) {
+        if (birthdate === null || birthdate === "") {
+          parsedBirthdate = null;
+        } else {
+          const d = new Date(birthdate);
+          if (isNaN(d.getTime())) {
+            return res.status(400).json({ message: "Data de nascimento inválida." });
+          }
           parsedBirthdate = d;
         }
       }
@@ -473,9 +609,9 @@ export class UserController {
         where: { id: userId },
         data: {
           name: name !== undefined ? String(name).trim() : undefined,
-          phone: phone !== undefined ? String(phone).trim() : undefined,
+          phone: phone !== undefined ? (phone === null ? null : String(phone).trim()) : undefined,
           birthdate: parsedBirthdate,
-          address: address !== undefined ? String(address).trim() : undefined,
+          address: address !== undefined ? (address === null ? null : String(address).trim()) : undefined,
           avatarUrl: avatarUrl !== undefined ? (avatarUrl ? String(avatarUrl).trim() : null) : undefined,
         },
         select: {
@@ -507,9 +643,9 @@ export class UserController {
     }
   }
 
-  static async DeleteAccount(req: Request, res: Response) {
+  static async DeleteAccount(req: AuthenticatedRequest, res: Response) {
     try {
-      const userId = (req as Request & { user?: { id: string } }).user?.id;
+      const userId = req.user?.id;
 
       if (!userId) {
         return res.status(401).json({
@@ -517,9 +653,21 @@ export class UserController {
         });
       }
 
+      if (req.body?.confirmation !== "EXCLUIR") {
+        return res.status(400).json({
+          message: "Confirme a exclusão digitando EXCLUIR.",
+        });
+      }
+
       const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, tenantId: true }
+        select: {
+          id: true,
+          tenantId: true,
+          subscription: {
+            select: { status: true, mercadoPagoSubscriptionId: true },
+          },
+        },
       });
 
       if (!user) {
@@ -527,24 +675,47 @@ export class UserController {
           message: "Usuário não encontrado"
         });
       }
+      if (
+        user.subscription?.mercadoPagoSubscriptionId &&
+        ["active", "pending"].includes(user.subscription.status)
+      ) {
+        const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MARKETPAID_ACESS_TOKEN;
+        if (!accessToken) {
+          return res.status(503).json({ message: "Configure o Mercado Pago antes de excluir esta conta." });
+        }
+        const mercadoPago = new MercadoPagoConfig({ accessToken, options: { timeout: 8000 } });
+        await new PreApproval(mercadoPago).update({
+          id: user.subscription.mercadoPagoSubscriptionId,
+          body: { status: "cancelled" },
+        });
+      }
+
+      const tenant = await prisma.tenant.findUnique({
+        where: { id: user.tenantId },
+        select: { _count: { select: { users: true } } },
+      });
+      if (!tenant) return res.status(404).json({ message: "Workspace não encontrado" });
+
+      const sharedWorkspaceDataRetained = tenant._count.users > 1;
       await prisma.$transaction(async (tx) => {
-        await tx.transaction.deleteMany({
-          where: { tenantId: user.tenantId }
-        });
-        await tx.tenant.delete({
-          where: { id: user.tenantId }
-        });
+        if (sharedWorkspaceDataRetained) {
+          await tx.user.delete({ where: { id: userId } });
+          return;
+        }
+        await tx.transaction.deleteMany({ where: { tenantId: user.tenantId } });
+        await tx.tenant.delete({ where: { id: user.tenantId } });
       });
 
       res.clearCookie("token");
 
       return res.status(200).json({
-        message: "Conta excluída com sucesso"
+        message: "Conta excluída com sucesso",
+        sharedWorkspaceDataRetained,
       });
     } catch (error) {
       console.error("Erro no DeleteAccount:", error);
-      return res.status(500).json({
-        message: "Erro interno ao excluir conta"
+      return res.status(502).json({
+        message: "Não foi possível concluir a exclusão. Tente novamente ou contate o suporte.",
       });
     }
   }

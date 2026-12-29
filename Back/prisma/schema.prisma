@@ -32,6 +32,7 @@ model User {
   twoFactorSecret         String?
   notificationPreferences NotificationPreference?
   emailNotifications      EmailNotificationLog[]
+  privacyConsentEvents    PrivacyConsentEvent[]
   subscription            Subscription?
   sessions                Session[]
   tenantId                String
@@ -173,6 +174,18 @@ model NotificationPreference {
   marketing      Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model PrivacyConsentEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  version   String
+  granted   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose, createdAt])
 }
 
 model EmailNotificationLog {
