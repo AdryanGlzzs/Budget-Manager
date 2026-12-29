@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { UAParser } from "ua-parser-js";
 import crypto from "crypto";
+import { sessionMatchesClaims } from "../middlewares/sessionAuth";
 
 export function parseDevice(userAgentHeader?: string) {
   if (!userAgentHeader) {
@@ -36,7 +37,44 @@ export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+export async function createUserSession(userId: string, token: string, req: Request) {
+  const { device, browser, os } = parseDevice(req.headers["user-agent"]);
+  const forwardedIp = req.headers["x-forwarded-for"];
+  const ip = typeof forwardedIp === "string" ? forwardedIp.split(",")[0].trim() : req.socket.remoteAddress;
+
+  return prisma.session.create({
+    data: {
+      userId,
+      tokenHash: hashToken(token),
+      device,
+      browser,
+      os,
+      ipAddress: ip || null,
+    },
+  });
+}
+
 export class SessionController {
+  static async logout(req: Request, res: Response) {
+    const userId = (req as Request & { user?: { id: string } }).user?.id;
+    const sessionId = (req as Request & { sessionId?: string }).sessionId;
+
+    if (!userId || !sessionId) {
+      return res.status(401).json({ message: "Sessão não autenticada" });
+    }
+
+    try {
+      await prisma.session.deleteMany({
+        where: { id: sessionId, userId },
+      });
+      res.clearCookie("token");
+      return res.status(200).json({ message: "Sessão encerrada" });
+    } catch (error) {
+      console.error("Erro ao encerrar sessão:", error);
+      return res.status(500).json({ message: "Erro ao encerrar sessão" });
+    }
+  }
+
   static async listSessions(req: Request, res: Response) {
     try {
       const userId = (req as Request & { user?: { id: string } }).user?.id;
@@ -93,9 +131,10 @@ export class SessionController {
 
       const session = await prisma.session.findUnique({
         where: { id: sessionId },
+        include: { user: { select: { id: true, tenantId: true } } },
       });
 
-      if (!session || session.userId !== userId) {
+      if (!session || !sessionMatchesClaims(session, { userId })) {
         return res.status(404).json({ message: "Sessão não encontrada" });
       }
 

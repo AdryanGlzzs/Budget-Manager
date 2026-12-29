@@ -1,4 +1,4 @@
-import { parseDevice, hashToken } from './SessionController';
+import { createUserSession } from './SessionController';
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import bcrypt from "bcrypt";
@@ -54,6 +54,13 @@ export class UserController {
       expiresIn: '7d'
     }
     )
+    const session = await createUserSession(user.id, token, req)
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    })
 
     return res.status(201).json({
       message: "Cliente cadastrado com sucesso",
@@ -62,6 +69,7 @@ export class UserController {
         name: user.name,
         email: user.email
       },
+      sessionId: session.id,
       token
     });
   }
@@ -121,20 +129,7 @@ export class UserController {
         { expiresIn: "7d" }
       );
 
-      const userAgent = req.headers["user-agent"];
-      const { device, browser, os } = parseDevice(userAgent);
-      const ip = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || null;
-
-      const session = await prisma.session.create({
-        data: {
-          userId: userLogin.id,
-          tokenHash: hashToken(token),
-          device,
-          browser,
-          os,
-          ipAddress: typeof ip === "string" ? ip.split(",")[0].trim() : ip,
-        },
-      });
+      const session = await createUserSession(userLogin.id, token, req);
 
       res.cookie("token", token, {
         httpOnly: true,
@@ -296,6 +291,7 @@ export class UserController {
         secret,
         { expiresIn: "7d" }
       );
+      const session = await createUserSession(user.id, appToken, req);
       res.cookie("token", appToken, {
         httpOnly: true,
         sameSite: "lax",
@@ -305,6 +301,7 @@ export class UserController {
       return res.status(200).json({
         message: "Login com Google realizado com sucesso!",
         token: appToken,
+        sessionId: session.id,
         user: {
           id: user.id,
           name: user.name,
@@ -360,6 +357,7 @@ export class UserController {
         secret,
         { expiresIn: "7d" }
       );
+      const session = await createUserSession(user.id, appToken, req);
       res.cookie("token", appToken, {
         httpOnly: true,
         maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -369,6 +367,7 @@ export class UserController {
       return res.status(200).json({
         message: "Login com Facebook realizado com sucesso!",
         token: appToken,
+        sessionId: session.id,
         user: {
           id: user.id,
           name: user.name,
@@ -427,6 +426,7 @@ export class UserController {
         secret,
         { expiresIn: "7d" }
       );
+      const session = await createUserSession(user.id, appToken, req);
       res.cookie("token", appToken, {
         httpOnly: true,
         maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -436,6 +436,7 @@ export class UserController {
       return res.status(200).json({
         message: "Login GitHub realizado com sucesso",
         token: appToken,
+        sessionId: session.id,
         user: {
           id: user.id,
           name: user.name,

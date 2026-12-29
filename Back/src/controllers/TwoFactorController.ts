@@ -4,7 +4,7 @@ import { generateSecret, generateURI, verifySync } from "otplib";
 import QRCode from "qrcode";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { parseDevice, hashToken } from "./SessionController";
+import { createUserSession } from "./SessionController";
 
 export class TwoFactorController {
   
@@ -198,26 +198,13 @@ export class TwoFactorController {
         return res.status(400).json({ message: "Código 2FA incorreto ou expirado." });
       }
 
-      const userAgent = req.headers["user-agent"];
-      const { device, browser, os } = parseDevice(userAgent);
-      const ip = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || null;
-
       const appToken = jwt.sign(
         { sub: user.id, id: user.id, tenantId: user.tenantId },
         secret,
         { expiresIn: "7d" }
       );
 
-      const session = await prisma.session.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashToken(appToken),
-          device,
-          browser,
-          os,
-          ipAddress: typeof ip === "string" ? ip.split(",")[0].trim() : ip,
-        },
-      });
+      const session = await createUserSession(user.id, appToken, req);
 
       res.cookie("token", appToken, {
         httpOnly: true,

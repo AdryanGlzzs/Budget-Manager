@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma";
-import { hashToken } from "../controllers/SessionController";
+import { hashSessionToken, sessionMatchesClaims } from "./sessionAuth";
 
 interface TokenPayLoad {
-  id: string;
+  id?: string;
   sub?: string;
   sessionId?: string;
   tenantId?: string;
@@ -43,36 +43,47 @@ export const AuthMiddleware = async (
     throw new Error("JWT_SECRET não está definido nas variáveis de ambiente.");
   }
 
+  let decoded: TokenPayLoad;
   try {
-    const decoded = jwt.verify(token, secret) as unknown as TokenPayLoad;
-    const userId = decoded.id || decoded.sub;
-
-    if (!userId) {
-      return res.status(401).json({
-        message: "Token inválido",
-      });
+    const verified = jwt.verify(token, secret);
+    if (typeof verified === "string") {
+      return res.status(401).json({ message: "Token inválido" });
     }
-
-    const currentHash = hashToken(token);
-    const session = await prisma.session.findUnique({
-      where: { tokenHash: currentHash },
-    });
-
-    if (session) {
-      req.sessionId = session.id;
-      prisma.session
-        .update({
-          where: { id: session.id },
-          data: { lastActiveAt: new Date() },
-        })
-        .catch(() => { });
-    }
-
-    req.user = { id: userId };
-    return next();
-  } catch (error) {
+    decoded = verified as TokenPayLoad;
+  } catch {
     return res.status(401).json({
       message: "Token inválido ou expirado",
     });
+  }
+
+  const userId = decoded.id || decoded.sub;
+  if (!userId) {
+    return res.status(401).json({ message: "Token inválido" });
+  }
+
+  try {
+    const session = await prisma.session.findUnique({
+      where: { tokenHash: hashSessionToken(token) },
+      include: { user: { select: { id: true, tenantId: true } } },
+    });
+
+    if (!sessionMatchesClaims(session, { userId })) {
+      return res.status(401).json({
+        message: "Sessão revogada ou não encontrada",
+      });
+    }
+
+    req.sessionId = session.id;
+    req.user = { id: userId };
+    void prisma.session.update({
+      where: { id: session.id },
+      data: { lastActiveAt: new Date() },
+    }).catch((error) => {
+      console.error("Erro ao atualizar atividade da sessão:", error);
+    });
+    return next();
+  } catch (error) {
+    console.error("Erro ao validar sessão:", error);
+    return res.status(500).json({ message: "Erro ao validar sessão" });
   }
 };

@@ -32,6 +32,7 @@ export const routes = Router()
 
 routes.post('/login', TurnstileMiddleware,  LoginUserMiddleware, UserController.login)
 routes.post('/signup', TurnstileMiddleware, SignUpUserMiddleware, UserController.signup)
+routes.post('/logout', AuthMiddleware, SessionController.logout)
 routes.get('/users/me', AuthMiddleware,  UserController.GetUsers)
 routes.put('/users/me', AuthMiddleware, UserController.UpdateUser)
 routes.put('/users/password', AuthMiddleware, UserController.ChangePassword)
