@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, ChevronRight, Eye, EyeOff, User } from "lucide-react";
 import Logo from "../images/logo.png";
-import { api } from "../services/api";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { useAuth } from "../contexts/authContext";
 import { useToast } from "../contexts/ToastContext";
@@ -17,6 +16,9 @@ interface UserProps {
 const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [token, setToken] = useState<string>('')
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyNoticeAcknowledged, setPrivacyNoticeAcknowledged] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const { Register, User: authUser, Loading: authLoading } = useAuth()
   const { showToast } = useToast();
   const [formData, setFormData] = useState<UserProps>({
@@ -46,8 +48,17 @@ const RegisterPage = () => {
       return;
     }
 
+    if (!termsAccepted || !privacyNoticeAcknowledged) {
+      showToast("Aceite os Termos e confirme a leitura da Política de Privacidade.", "warning");
+      return;
+    }
+
     try {
-      await Register(formData.name, formData.email, formData.password, token)
+      await Register(formData.name, formData.email, formData.password, token, {
+        termsAccepted,
+        privacyNoticeAcknowledged,
+        marketingConsent,
+      });
 
       navigate("/dashboard");
     } catch (error: any) {
@@ -235,6 +246,45 @@ const RegisterPage = () => {
                 </button>
               </div>
 
+              <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-gray-300">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(event) => setTermsAccepted(event.target.checked)}
+                    className="mt-1 accent-purple-500"
+                    required
+                  />
+                  <span>
+                    Li e concordo com os{" "}
+                    <Link to="/terms" className="text-purple-300 underline">Termos de Serviço</Link>.
+                  </span>
+                </label>
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={privacyNoticeAcknowledged}
+                    onChange={(event) => setPrivacyNoticeAcknowledged(event.target.checked)}
+                    className="mt-1 accent-purple-500"
+                    required
+                  />
+                  <span>
+                    Confirmo que li a{" "}
+                    <Link to="/privacy" className="text-purple-300 underline">Política de Privacidade</Link>.
+                    Esse registro não substitui a base legal aplicável a cada tratamento.
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 text-gray-400">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(event) => setMarketingConsent(event.target.checked)}
+                    className="mt-1 accent-purple-500"
+                  />
+                  <span>Quero receber comunicações promocionais por e-mail. Posso cancelar essa autorização depois.</span>
+                </label>
+              </div>
+
               <div className="flex items-center justify-center mt-2">
                 <Turnstile
                   siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
@@ -269,17 +319,6 @@ const RegisterPage = () => {
           </div>
         </div>
 
-        <p className="text-center text-gray-600 text-xs mt-10">
-          Ao se cadastrar, você concorda com nossos <br />
-          <Link to="/terms" className="underline hover:text-gray-400">
-            Termos de Serviço
-          </Link>{" "}
-          e{" "}
-          <Link to="/privacy" className="underline hover:text-gray-400">
-            Política de Privacidade
-          </Link>
-          .
-        </p>
       </div>
 
       <div className="absolute top-1/2 -translate-y-1/2 -right-24 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>

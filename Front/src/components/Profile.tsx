@@ -245,65 +245,49 @@ export const Profile = ({ onPhotoChange, maxSizeMB = 5, acceptTypes = TypesPhoto
   const handleExportData = async () => {
     try {
       setExporting(true);
-      let transactions = [];
-      try {
-        const res = await api.get("/transactions");
-        if (res?.data?.data) {
-          transactions = res.data.data;
-        }
-      } catch (e) {
-        console.warn("Não foi possível buscar transações para o backup:", e);
-      }
-
-      const backupData = {
-        exportedAt: new Date().toISOString(),
-        user: {
-          name,
-          email,
-          phone,
-          birthdate,
-          address,
-        },
-        transactions,
-      };
-
-      const dataStr =
-        "data:text/json;charset=utf-8," +
-        encodeURIComponent(JSON.stringify(backupData, null, 2));
+      const response = await api.get("/users/me/export", { responseType: "blob" });
+      const downloadUrl = URL.createObjectURL(response.data);
       const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.href = downloadUrl;
       downloadAnchor.setAttribute(
         "download",
-        `budget-backup-${new Date().toISOString().split("T")[0]}.json`,
+        `budget-manager-export-${new Date().toISOString().split("T")[0]}.json`,
       );
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 
       showToast("Dados exportados com sucesso!", "success");
     } catch (err) {
-      showToast("Erro ao exportar dados.", "error");
+      console.error("Erro ao exportar dados:", err);
+      showToast("Não foi possível exportar todos os dados. Tente novamente.", "error");
     } finally {
       setExporting(false);
     }
   };
 
   const handleDeleteAccount = async () => {
-    const confirmed = window.confirm(
-      "ESTA AÇÃO É IRREVERSÍVEL. Todos os seus dados financeiros, orçamentos, históricos de transações e metas serão apagados permanentemente do sistema.\n\nTem certeza absoluta de que deseja excluir sua conta?"
+    const confirmation = window.prompt(
+      "A exclusão é irreversível. As cobranças recorrentes serão canceladas. Digite EXCLUIR para confirmar."
     );
-
-    if (!confirmed) return;
+    if (confirmation !== "EXCLUIR") return;
 
     try {
       setDeleting(true);
       showToast("Excluindo conta e limpando dados...", "info");
 
-      await api.delete("/users/me");
+      const response = await api.delete("/users/me", { data: { confirmation } });
 
       localStorage.removeItem("token");
+      delete api.defaults.headers.common.Authorization;
       setUser(null);
-      showToast("Conta excluída com sucesso.", "success");
+      showToast(
+        response.data.sharedWorkspaceDataRetained
+          ? "Conta removida. Os dados compartilhados do workspace continuam disponíveis aos demais usuários."
+          : "Conta e dados do workspace excluídos.",
+        "success",
+      );
 
       setTimeout(() => {
         window.location.href = "/login";

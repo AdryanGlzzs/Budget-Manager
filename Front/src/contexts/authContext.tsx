@@ -24,7 +24,17 @@ export interface User {
 interface AuthContextType {
     User: User | null;
     Loading: boolean;
-    Register: (name: string, email: string, password: string, turnstileToken?: string) => Promise<void>;
+    Register: (
+        name: string,
+        email: string,
+        password: string,
+        turnstileToken: string,
+        consents: {
+            termsAccepted: boolean;
+            privacyNoticeAcknowledged: boolean;
+            marketingConsent: boolean;
+        },
+    ) => Promise<void>;
     Login: (email: string, password: string, turnstileToken?: string) => Promise<void>;
     Logout: () => Promise<void>;
     ValidateToken: () => Promise<void>;
@@ -60,9 +70,19 @@ export const AuthContextProvider: React.FC<AuthContextProps> = ({ children }) =>
         ValidateToken();
     }, []);
 
-    const Register = async (name: string, email: string, password: string, turnstileToken?: string) => {
+    const Register = async (
+        name: string,
+        email: string,
+        password: string,
+        turnstileToken: string,
+        consents: {
+            termsAccepted: boolean;
+            privacyNoticeAcknowledged: boolean;
+            marketingConsent: boolean;
+        },
+    ) => {
         try {
-            const response = await api.post('/signup', { name, email, password, turnstileToken });
+            const response = await api.post('/signup', { name, email, password, turnstileToken, ...consents });
             const userData = response.data.user || response.data;
             setIsUser({
                 ...userData,

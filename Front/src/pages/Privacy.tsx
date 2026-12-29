@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ShieldCheck, Lock } from "lucide-react";
+import { ArrowLeft, ShieldCheck, AlertTriangle } from "lucide-react";
 import Logo from "../images/logo.png";
 
 const Privacy = () => {
@@ -8,8 +8,8 @@ const Privacy = () => {
   return (
     <div className="min-h-screen bg-[#050510] text-white flex flex-col">
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -left-40 -top-40 w-120 h-120 bg-emerald-600/15 rounded-full blur-[120px]"></div>
-        <div className="absolute -right-40 -bottom-40 w-120 h-120 bg-purple-600/15 rounded-full blur-[120px]"></div>
+        <div className="absolute -left-40 -top-40 w-120 h-120 bg-emerald-600/15 rounded-full blur-[120px]" />
+        <div className="absolute -right-40 -bottom-40 w-120 h-120 bg-purple-600/15 rounded-full blur-[120px]" />
       </div>
 
       <header className="relative z-10 w-full border-b border-white/10 py-5 bg-[#050510]/80 backdrop-blur-md">
@@ -20,7 +20,6 @@ const Privacy = () => {
               Budget Manager
             </span>
           </Link>
-
           <button
             onClick={() => navigate(-1)}
             className="text-sm font-medium text-gray-300 hover:text-white transition-colors flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer"
@@ -40,73 +39,120 @@ const Privacy = () => {
           <h1 className="text-3xl sm:text-4xl font-bold mb-3 tracking-tight">
             Política de Privacidade
           </h1>
-          <p className="text-gray-400 text-sm">
-            Última atualização: {new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
-          </p>
+          <p className="text-gray-400 text-sm">Versão 2026-12-29</p>
         </div>
+
+        <aside className="mb-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-amber-300" />
+            <p>
+              <strong>Minuta para revisão antes de produção.</strong> O responsável pelo serviço deve
+              preencher a identificação e o canal do controlador, confirmar fornecedores, localização
+              de armazenamento e prazos legais de retenção com assessoria jurídica. Esta página não
+              certifica conformidade legal.
+            </p>
+          </div>
+        </aside>
 
         <div className="space-y-8 bg-white/[0.02] border border-white/10 rounded-2xl p-6 sm:p-10 backdrop-blur-sm text-gray-300 text-sm sm:text-base leading-relaxed">
           <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">1. Informações que Coletamos</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">1. Quem trata seus dados</h2>
             <p>
-              Coletamos informações necessárias para a prestação de nossos serviços, tais como:
+              Controlador: <strong>[informar razão social ou nome, CNPJ/CPF e endereço]</strong>.
+              Canal para privacidade e solicitações LGPD: <strong>[configurar e-mail ou canal oficial]</strong>.
+              Esses dados de identificação precisam ser preenchidos e verificados pelo operador do serviço.
             </p>
-            <ul className="list-disc pl-5 mt-2 space-y-1 text-gray-400">
-              <li><strong>Dados cadastrais:</strong> nome completo, endereço de e-mail e dados de contato.</li>
-              <li><strong>Dados financeiros inseridos:</strong> transações, categorias, orçamentos e metas de economia voluntariamente cadastrados.</li>
-              <li><strong>Dados de navegação e autenticação:</strong> registros de acesso, endereço IP, tipo de navegador e tokens de segurança (incluindo validações do Cloudflare Turnstile).</li>
+          </section>
+
+          <section>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">2. Dados tratados</h2>
+            <ul className="list-disc pl-5 space-y-1 text-gray-400">
+              <li>Cadastro e perfil: nome, e-mail, telefone, data de nascimento, endereço e foto, quando fornecidos.</li>
+              <li>Dados financeiros incluídos no workspace: transações, categorias, importações OFX/CSV, recorrências, orçamentos, metas, dívidas e parcelas.</li>
+              <li>Conta e segurança: sessões, endereço IP, dispositivo/navegador, autenticação em duas etapas e preferências de comunicação.</li>
+              <li>Consentimentos e avisos legais: finalidade, versão apresentada, decisão e data/hora.</li>
+              <li>Assinatura: plano, ciclo, faturas e identificadores do Mercado Pago; o aplicativo não solicita nem armazena número completo ou código de segurança do cartão.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">2. Como Usamos as Informações</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">3. Finalidades e bases legais</h2>
             <p>
-              Seus dados são utilizados exclusivamente para:
+              Os dados são usados para criar e proteger a conta, oferecer recursos financeiros solicitados,
+              manter o workspace, enviar notificações escolhidas, atender solicitações do titular e
+              processar assinaturas. A base legal deve ser definida por finalidade pelo controlador
+              (por exemplo, execução do serviço, obrigação legal/regulatória, legítimo interesse com
+              avaliação aplicável ou consentimento quando necessário). Marcar que leu esta política
+              registra ciência do aviso; não é, por si só, consentimento para todo tratamento.
+            </p>
+            <p className="mt-3">
+              E-mails promocionais são opcionais, desmarcados por padrão e podem ser desativados em
+              Configurações &gt; Notificações. A concessão ou revogação dessa preferência é registrada
+              com data e versão.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">4. Compartilhamento e transferências</h2>
+            <p>
+              Para operar as funcionalidades, o serviço integra-se com autenticação Firebase, proteção
+              anti-robô Cloudflare Turnstile, processamento de pagamentos Mercado Pago e o provedor de
+              e-mail/infraestrutura configurado pelo operador. Cada fornecedor pode tratar dados segundo
+              seus próprios termos. Antes da publicação, o controlador deve confirmar a lista real de
+              fornecedores, contratos, local de hospedagem e eventual transferência internacional, e
+              informar os mecanismos aplicáveis.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">5. Segurança e retenção</h2>
+            <p>
+              Os dados do workspace permanecem armazenados enquanto a conta estiver ativa e são removidos
+              do sistema quando a conta/workspace é excluído, ressalvados dados compartilhados com outros
+              membros. A exclusão atual não implementa retenção excepcional de documentos financeiros;
+              o controlador deve confirmar antes da operação se alguma obrigação legal exige retenção
+              mínima e implementar esse fluxo, se aplicável. O serviço remove
+              registros operacionais de entrega de e-mail após 90 dias e metadados de sessões após 7 dias
+              da criação. O provedor de pagamento pode manter seus próprios registros de acordo com suas
+              obrigações e políticas.
+            </p>
+            <p className="mt-3">
+              A configuração de HTTPS, criptografia e backups depende do ambiente de hospedagem. O
+              operador deve confirmar e documentar os controles efetivamente ativos; não se presume
+              criptografia em repouso ou prazo de retenção de backups sem essa verificação.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">6. Seus direitos e como exercê-los</h2>
+            <p>
+              Conforme aplicável, você pode solicitar confirmação e acesso, correção, portabilidade,
+              informação sobre compartilhamento, revisão de decisões automatizadas, oposição ou
+              anonimização/bloqueio/eliminação. Use as ferramentas após entrar na conta ou contate o
+              canal de privacidade indicado acima. O controlador poderá solicitar informações para
+              verificar sua identidade e responder nos prazos legais.
             </p>
             <ul className="list-disc pl-5 mt-2 space-y-1 text-gray-400">
-              <li>Fornecer, personalizar e manter as funcionalidades da sua conta e painéis de controle;</li>
-              <li>Gerar relatórios de fluxo de caixa, análises inteligentes e previsões financeiras solicitadas;</li>
-              <li>Garantir a segurança da plataforma, prevenindo fraudes e abusos;</li>
-              <li>Processar cobranças e faturamentos dos serviços contratados.</li>
+              <li>“Exportar dados” em Perfil gera um arquivo JSON com os dados do perfil, workspace, cobrança, preferências e sessões, sem senhas ou segredos de autenticação.</li>
+              <li>“Excluir conta” cancela uma assinatura recorrente ativa antes de apagar dados do sistema.</li>
+              <li>Se outras pessoas ainda usam o workspace, os dados financeiros compartilhados permanecem para elas; o cadastro e os dados pessoais da conta excluída são removidos.</li>
+              <li>A revogação de comunicações promocionais está disponível em Configurações &gt; Notificações e não afeta notificações necessárias à operação do serviço.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">3. Armazenamento e Segurança</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">7. Atualizações desta política</h2>
             <p>
-              Adotamos práticas de ponta em segurança da informação, como criptografia em trânsito (HTTPS/TLS) e criptografia em repouso. Nunca armazenamos dados de cartão de crédito em nossos servidores; todos os dados de pagamento são transmitidos de forma segura e tokenizada diretamente aos processadores homologados (ex.: Mercado Pago).
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">4. Compartilhamento de Dados</h2>
-            <p>
-              Não comercializamos, alugamos ou compartilhamos seus dados financeiros pessoais com terceiros para fins de marketing. O compartilhamento ocorre unicamente com prestadores de infraestrutura e serviços essenciais (hospedagem em nuvem, provedores de autenticação como Google/Firebase e processadores de pagamento), sob estritos acordos de confidencialidade.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">5. Seus Direitos (LGPD)</h2>
-            <p>
-              Você possui total controle sobre seus dados. A qualquer momento, você pode:
-            </p>
-            <ul className="list-disc pl-5 mt-2 space-y-1 text-gray-400">
-              <li>Acessar e exportar seus dados em formato padrão (como CSV);</li>
-              <li>Corrigir informações inexatas ou desatualizadas no painel de configurações;</li>
-              <li>Solicitar a exclusão definitiva da sua conta e de todos os registros vinculados.</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">6. Contato com o Encarregado de Dados</h2>
-            <p>
-              Caso tenha dúvidas ou queira exercer quaisquer dos seus direitos de privacidade, entre em contato com nosso time de privacidade através do e-mail de suporte da plataforma.
+              Alterações materiais devem receber nova versão e data, ser apresentadas aos titulares
+              quando necessário e ter sua ciência ou consentimento registrados conforme a finalidade e
+              a base legal aplicável. O controlador deve manter versões anteriores para prestação de
+              contas.
             </p>
           </section>
         </div>
 
         <div className="mt-10 flex items-center justify-between text-xs text-gray-500">
-          <span>&copy; {new Date().getFullYear()} Budget Manager. Todos os direitos reservados.</span>
+          <span>&copy; {new Date().getFullYear()} Budget Manager.</span>
           <div className="flex items-center gap-4">
             <Link to="/terms" className="hover:text-gray-300 underline">Termos de Serviço</Link>
             <Link to="/login" className="hover:text-gray-300 underline">Fazer Login</Link>
@@ -118,4 +164,3 @@ const Privacy = () => {
 };
 
 export default Privacy;
-

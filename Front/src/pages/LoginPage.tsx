@@ -27,6 +27,7 @@ const LoginPage = () => {
   const { Login, ValidateToken, setUser: setAuthUser, User: authUser, Loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const [token, setToken] = useState<string>('')
+  const [socialLegalAcknowledged, setSocialLegalAcknowledged] = useState(false);
   const [user, setUser] = useState<User>({
     email: "",
     password: ""
@@ -63,7 +64,12 @@ const LoginPage = () => {
       const user = result.user;
       const idToken = await user.getIdToken();
 
-      const response = await api.post('/auth/facebook', { token: idToken });
+      const response = await api.post('/auth/facebook', {
+        token: idToken,
+        termsAccepted: socialLegalAcknowledged,
+        privacyNoticeAcknowledged: socialLegalAcknowledged,
+        marketingConsent: false,
+      });
       const appToken = response.data.token;
 
       if (appToken) {
@@ -79,8 +85,9 @@ const LoginPage = () => {
 
       navigate("/dashboard");
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.error("Erro detalhado:", error);
+      showToast(error?.response?.data?.message || "Não foi possível entrar com Facebook.", "error");
     }
   };
 
@@ -91,7 +98,12 @@ const LoginPage = () => {
       const user = result.user;
       const idToken = await user.getIdToken();
 
-      const response = await api.post('/auth/google', { token: idToken });
+      const response = await api.post('/auth/google', {
+        token: idToken,
+        termsAccepted: socialLegalAcknowledged,
+        privacyNoticeAcknowledged: socialLegalAcknowledged,
+        marketingConsent: false,
+      });
       const appToken = response.data.token;
 
       if (appToken) {
@@ -107,8 +119,9 @@ const LoginPage = () => {
 
       navigate("/dashboard");
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.log("Autenticação com google não realizada", error);
+      showToast(error?.response?.data?.message || "Não foi possível entrar com Google.", "error");
       throw error;
     }
   };
@@ -120,7 +133,12 @@ const LoginPage = () => {
       const user = result.user;
       const idToken = await user.getIdToken();
 
-      const response = await api.post("/auth/github", { token: idToken });
+      const response = await api.post("/auth/github", {
+        token: idToken,
+        termsAccepted: socialLegalAcknowledged,
+        privacyNoticeAcknowledged: socialLegalAcknowledged,
+        marketingConsent: false,
+      });
       const appToken = response.data.token;
 
       if (appToken) {
@@ -136,8 +154,9 @@ const LoginPage = () => {
 
       navigate("/dashboard");
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.log("Autenticação com o github não realizada", error);
+      showToast(error?.response?.data?.message || "Não foi possível entrar com GitHub.", "error");
     }
   };
 
@@ -223,6 +242,21 @@ const LoginPage = () => {
                 <span className="text-sm font-medium">GitHub</span>
               </button>
             </div>
+
+            <label className="flex items-start gap-3 mb-6 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-gray-400">
+              <input
+                type="checkbox"
+                checked={socialLegalAcknowledged}
+                onChange={(event) => setSocialLegalAcknowledged(event.target.checked)}
+                className="mt-0.5 accent-purple-500"
+              />
+              <span>
+                Se esta for sua primeira entrada, li e concordo com os{" "}
+                <Link to="/terms" className="text-purple-300 underline">Termos</Link>
+                {" "}e confirmo a leitura da{" "}
+                <Link to="/privacy" className="text-purple-300 underline">Política de Privacidade</Link>.
+              </span>
+            </label>
 
             <div className="relative mb-8">
               <div className="absolute inset-0 flex items-center">

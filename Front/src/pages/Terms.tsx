@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ShieldCheck, FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import Logo from "../images/logo.png";
 
 const Terms = () => {
@@ -77,11 +77,13 @@ const Terms = () => {
           <section>
             <h2 className="text-lg sm:text-xl font-semibold text-white mb-3">5. Privacidade e Proteção de Dados</h2>
             <p>
-              Sua privacidade é fundamental para nós. O tratamento de seus dados pessoais e financeiros segue rigorosamente as diretrizes da nossa{" "}
+              O tratamento de dados pessoais é descrito na{" "}
               <Link to="/privacy" className="text-purple-400 hover:text-purple-300 underline font-medium">
                 Política de Privacidade
               </Link>
-              , em total conformidade com a legislação aplicável (como a LGPD).
+              . Consulte-a para conhecer os dados tratados, finalidades, compartilhamentos, retenção e
+              formas de exercer seus direitos. A política contém informações que o controlador deve
+              confirmar e completar antes da publicação.
             </p>
           </section>
 
