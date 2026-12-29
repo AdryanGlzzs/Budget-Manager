@@ -319,6 +319,31 @@
     "deleteSuccess": "Debt deleted.",
     "deleteError": "Could not delete the debt."
   },
+  "calendarPage": {
+    "title": "Financial Calendar",
+    "subtitle": "Track transactions, recurring items, and due dates in one place.",
+    "summary": "Monthly summary",
+    "eventsCount": "Events this month",
+    "revenueTotal": "Expected and recorded income",
+    "expenseTotal": "Expenses and due payments",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "loading": "Updating calendar...",
+    "empty": "No financial events this month.",
+    "moreEvents": "+{{count}} events",
+    "loadError": "Could not load the financial calendar.",
+    "sources": {
+      "transaction": "Transactions",
+      "recurring": "Recurring",
+      "installment": "Installments"
+    },
+    "statuses": {
+      "completed": "Completed",
+      "pending": "Pending",
+      "scheduled": "Scheduled"
+    }
+  },
   "settingsPage": {
     "title": "Settings",
     "subtitle": "Manage your profile, security, and financial preferences",

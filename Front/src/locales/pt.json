@@ -319,6 +319,31 @@
     "deleteSuccess": "Dívida excluída.",
     "deleteError": "Não foi possível excluir a dívida."
   },
+  "calendarPage": {
+    "title": "Calendário Financeiro",
+    "subtitle": "Acompanhe transações, recorrências e vencimentos em um só lugar.",
+    "summary": "Resumo do mês",
+    "eventsCount": "Eventos no mês",
+    "revenueTotal": "Receitas previstas e registradas",
+    "expenseTotal": "Despesas e vencimentos",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "today": "Hoje",
+    "loading": "Atualizando calendário...",
+    "empty": "Nenhum evento financeiro neste mês.",
+    "moreEvents": "+{{count}} eventos",
+    "loadError": "Não foi possível carregar o calendário financeiro.",
+    "sources": {
+      "transaction": "Transações",
+      "recurring": "Recorrências",
+      "installment": "Parcelas"
+    },
+    "statuses": {
+      "completed": "Concluída",
+      "pending": "Pendente",
+      "scheduled": "Prevista"
+    }
+  },
   "settingsPage": {
     "title": "Configurações",
     "subtitle": "Gerencie seu perfil, segurança e preferências financeiras",

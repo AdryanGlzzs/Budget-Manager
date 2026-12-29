@@ -319,6 +319,31 @@
     "deleteSuccess": "Deuda eliminada.",
     "deleteError": "No se pudo eliminar la deuda."
   },
+  "calendarPage": {
+    "title": "Calendario Financiero",
+    "subtitle": "Controla transacciones, recurrencias y vencimientos en un solo lugar.",
+    "summary": "Resumen del mes",
+    "eventsCount": "Eventos del mes",
+    "revenueTotal": "Ingresos previstos y registrados",
+    "expenseTotal": "Gastos y vencimientos",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "today": "Hoy",
+    "loading": "Actualizando calendario...",
+    "empty": "No hay eventos financieros este mes.",
+    "moreEvents": "+{{count}} eventos",
+    "loadError": "No se pudo cargar el calendario financiero.",
+    "sources": {
+      "transaction": "Transacciones",
+      "recurring": "Recurrencias",
+      "installment": "Cuotas"
+    },
+    "statuses": {
+      "completed": "Completada",
+      "pending": "Pendiente",
+      "scheduled": "Prevista"
+    }
+  },
   "settingsPage": {
     "title": "Configuración",
     "subtitle": "Administra tu perfil, seguridad y preferencias financieras",

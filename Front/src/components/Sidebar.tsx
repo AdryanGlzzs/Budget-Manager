@@ -8,6 +8,7 @@ import {
   Target,
   CreditCard,
   Landmark,
+  CalendarDays,
   X,
   Crown,
   Sparkles,
@@ -27,6 +28,7 @@ const menuItems = [
   { id: "budgets", label: "Orçamento", icon: Wallet, path: "/budgets" },
   { id: "savings", label: "Metas", icon: Target, path: "/savings-goals" },
   { id: "debts", label: "Dívidas", icon: Landmark, path: "/debts" },
+  { id: "calendar", label: "Calendário", icon: CalendarDays, path: "/calendar" },
   { id: "analytics", label: "Relatórios", icon: BarChart3, path: "/analytics" },
   { id: "pricing", label: "Planos", icon: CreditCard, path: "/pricing" },
   { id: "settings", label: "Configurações", icon: Settings, path: "/settings" },
@@ -120,7 +122,6 @@ const Sidebar = ({ open, setOpen }: SidebarMobileMenuProps) => {
           })}
         </nav>  
 
-        {/* Mini Card de Status do Plano / Upgrade */}
         <div className="relative mt-auto pt-4 border-t border-white/10 z-10">
           <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-sm">
             <div className="flex items-center justify-between mb-1.5">

@@ -9,6 +9,7 @@ const Analytics = lazy(() => import("../pages/Analytics"));
 const Budgets = lazy(() => import("../pages/Budgets"));
 const SavingsGoals = lazy(() => import("../pages/SavingsGoals"));
 const Debts = lazy(() => import("../pages/Debts"));
+const FinancialCalendar = lazy(() => import("../pages/FinancialCalendar"));
 const Pricing = lazy(() => import("../pages/Pricing"));
 const LoginPage = lazy(() => import("../pages/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/RegisterPage"));
@@ -25,6 +26,7 @@ export const ROUTES = {
   Budgets: "/budgets",
   SavingsGoals: "/savings-goals",
   Debts: "/debts",
+  Calendar: "/calendar",
   Pricing: "/pricing",
   Login: "/login",
   Register: "/signup",
@@ -42,6 +44,7 @@ export const routeConfig = [
   { path: ROUTES.Budgets, element: <ProtectedRoute><Budgets /></ProtectedRoute> },
   { path: ROUTES.SavingsGoals, element: <ProtectedRoute><SavingsGoals /></ProtectedRoute> },
   { path: ROUTES.Debts, element: <ProtectedRoute><Debts /></ProtectedRoute> },
+  { path: ROUTES.Calendar, element: <ProtectedRoute><FinancialCalendar /></ProtectedRoute> },
   { path: ROUTES.Pricing, element: <Pricing /> },
   { path: ROUTES.Login, element: <LoginPage /> },
   { path: ROUTES.Register, element: <RegisterPage /> },
