@@ -2,6 +2,8 @@ import { Request, Response } from 'express'
 import { createPaymentService } from '../services/MarketPaid'
 import { AuthenticatedRequest } from '../middlewares/AuthMiddleware'
 import { prisma } from '../lib/prisma'
+import { paymentSchema } from '../middlewares/PaymentMiddleware'
+import { MercadoPagoConfig, PreApproval } from 'mercadopago'
 
 export interface PlanConfig {
     priceMonthly: number
@@ -76,29 +78,55 @@ export const PaymentController = {
                 return res.status(401).json({ message: "Usuário não autenticado." });
             }
 
+            const parsed = paymentSchema.safeParse(req.body);
+            if (!parsed.success) {
+                return res.status(400).json({
+                    message: "Dados de pagamento inválidos",
+                    errors: parsed.error.flatten().fieldErrors,
+                });
+            }
             const {
-                planName,
-                billingCycle,
-                email,
-                payerFirstName,
-                payerLastName,
-                identificationType,
-                identificationNumber,
-                recurring,
-            } = req.body
+                planName, billingCycle, email, payerFirstName, payerLastName,
+                identificationType, identificationNumber, recurring,
+            } = parsed.data;
 
             const selectedPlan = PlanPrices[planName]
 
-            if (!selectedPlan) {
-                return res.status(400).json({
-                    message: "Plano inválido ou não encontrado",
-                })
-            }
-
             const isYearly = billingCycle === 'yearly'
             const unitPrice = isYearly ? selectedPlan.priceYearly : selectedPlan.priceMonthly
+            const transactionAmount = isYearly ? unitPrice * 12 : unitPrice
+            const user = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { id: true, email: true },
+            });
+            if (!user) return res.status(404).json({ message: "Usuário não encontrado." });
+
+            const existingSubscription = await prisma.subscription.findUnique({ where: { userId } });
+            const now = new Date();
+            const paidPeriodOpen = existingSubscription?.status === 'active' &&
+                (!existingSubscription.currentPeriodEnd || existingSubscription.currentPeriodEnd > now);
+            const cancelledPeriodOpen = existingSubscription?.status === 'cancelled' &&
+                !!existingSubscription.currentPeriodEnd && existingSubscription.currentPeriodEnd > now;
+            if (
+                existingSubscription?.plan !== 'Free' &&
+                (paidPeriodOpen || cancelledPeriodOpen)
+            ) {
+                return res.status(409).json({
+                    message: "Já existe um plano pago ativo. Cancele-o ou aguarde o fim do período atual antes de contratar outro.",
+                });
+            }
 
             if (unitPrice === 0 || planName === 'Free') {
+                if (existingSubscription?.status === 'pending' && existingSubscription.mercadoPagoSubscriptionId) {
+                    const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MARKETPAID_ACESS_TOKEN;
+                    if (!accessToken) {
+                        return res.status(503).json({ message: "Integração de pagamentos não está configurada." });
+                    }
+                    await new PreApproval(new MercadoPagoConfig({ accessToken })).update({
+                        id: existingSubscription.mercadoPagoSubscriptionId,
+                        body: { status: 'cancelled' },
+                    });
+                }
                 await prisma.subscription.upsert({
                     where: { userId },
                     update: {
@@ -108,6 +136,8 @@ export const PaymentController = {
                         billingCycle: 'monthly',
                         currentPeriodStart: new Date(),
                         currentPeriodEnd: null,
+                        mercadoPagoPaymentId: null,
+                        mercadoPagoSubscriptionId: null,
                     },
                     create: {
                         userId,
@@ -126,27 +156,58 @@ export const PaymentController = {
                 })
             }
 
+            if (existingSubscription?.status === 'pending' && existingSubscription.plan !== 'Free') {
+                return res.status(409).json({
+                    message: "Já existe um checkout de assinatura pendente. Selecione o plano gratuito para cancelar e iniciar outro checkout.",
+                });
+            }
+
             const PaymentResult = await createPaymentService({
                 userId,
                 planName,
                 billingCycle: isYearly ? 'yearly' : 'monthly',
-                transactionAmount: unitPrice,
+                transactionAmount,
                 description: selectedPlan.description,
-                email,
+                email: user.email,
                 payerFirstName,
                 payerLastName,
                 identificationType,
                 identificationNumber,
-                recurring: recurring !== undefined ? Boolean(recurring) : true,
+                recurring,
             })
+
+            if (recurring) {
+                if (PaymentResult.type !== 'subscription' || !PaymentResult.id) {
+                    throw new Error("O Mercado Pago não retornou uma assinatura válida.");
+                }
+
+                await prisma.subscription.upsert({
+                    where: { userId },
+                    update: {
+                        plan: planName,
+                        status: 'pending',
+                        price: transactionAmount,
+                        billingCycle,
+                        mercadoPagoSubscriptionId: PaymentResult.id,
+                    },
+                    create: {
+                        userId,
+                        plan: planName,
+                        status: 'pending',
+                        price: transactionAmount,
+                        billingCycle,
+                        mercadoPagoSubscriptionId: PaymentResult.id,
+                    },
+                });
+            }
 
             return res.status(201).json({
                 message: "Pagamento criado com sucesso",
                 payment: PaymentResult,
             })
-        } catch (error: any) {
+        } catch (error) {
             console.error('[PaymentController.processPayment]', error);
-            return res.status(400).json({ error: error.message || 'Erro ao processar pagamento' })
+            return res.status(502).json({ message: 'Não foi possível iniciar o checkout. Tente novamente.' })
         }
     },
 }

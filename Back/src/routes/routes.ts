@@ -23,9 +23,11 @@ import { CreateSavingGoalsMiddleware } from '../middlewares/SavingGoalsMiddlewar
 import { SavingGoalsController } from '../controllers/SavingGoalsController'
 import { AuthMiddleware } from '../middlewares/AuthMiddleware'
 import { PaymentController } from '../controllers/PaymentController'
+import { MarketPaidMiddleware } from '../middlewares/PaymentMiddleware'
 import { AuthTenantId } from '../middlewares/authTenant'
 import { TurnstileMiddleware } from '../middlewares/TurnstileMiddleware'
 import { checkPlanLimit, PLAN_LIMITS } from '../middlewares/PlanLimitsMiddleware'
+import { getEffectivePlan } from '../middlewares/planEntitlement'
 import { prisma } from '../lib/prisma'
 
 export const routes = Router()  
@@ -73,7 +75,7 @@ routes.get('/users/plan-limits', AuthTenantId, async (req: any, res) => {
         const tenantId = req.tenantId;
 
         const subscription = userId ? await prisma.subscription.findUnique({ where: { userId } }) : null;
-        const plan = (subscription && subscription.status === 'active') ? subscription.plan : 'Free';
+        const plan = getEffectivePlan(subscription);
         const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.Free;
 
         const [budgetsCount, savingGoalsCount] = await Promise.all([
@@ -98,7 +100,7 @@ routes.get('/users/plan-limits', AuthTenantId, async (req: any, res) => {
 });
 
 routes.get('/plans', PaymentController.getPlans)
-routes.post('/process_payment', AuthMiddleware, PaymentController.processPayment)
+routes.post('/process_payment', AuthMiddleware, MarketPaidMiddleware, PaymentController.processPayment)
 
 routes.get('/users/sessions', AuthMiddleware, SessionController.listSessions)
 routes.delete('/users/sessions/other', AuthMiddleware, SessionController.revokeOtherSessions)

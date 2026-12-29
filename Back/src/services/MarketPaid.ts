@@ -16,8 +16,13 @@ export interface CreatePaymentDTO {
 }
 
 export const createPaymentService = async (data: CreatePaymentDTO) => {
+    const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MARKETPAID_ACESS_TOKEN;
+    if (!accessToken) {
+        throw new Error('MERCADOPAGO_ACCESS_TOKEN não está configurado.');
+    }
+
     const client = new MercadoPagoConfig({
-        accessToken: process.env.MARKETPAID_ACESS_TOKEN || '',
+        accessToken,
         options: { timeout: 8000 }
     });
 
@@ -29,36 +34,33 @@ export const createPaymentService = async (data: CreatePaymentDTO) => {
         billingCycle: data.billingCycle || 'monthly'
     });
 
-    // Se solicitado fluxo de assinatura recorrente automática
     if (data.recurring) {
-        try {
-            const preapproval = new PreApproval(client);
-            const subResponse = await preapproval.create({
-                body: {
-                    reason: data.description || `Assinatura ${data.planName} - Budget Manager`,
-                    auto_recurring: {
-                        frequency: data.billingCycle === 'yearly' ? 12 : 1,
-                        frequency_type: 'months',
-                        transaction_amount: Number(data.transactionAmount),
-                        currency_id: 'BRL',
-                    },
-                    back_url: `${frontendUrl}/settings?tab=billing&status=success`,
-                    payer_email: data.email,
-                    external_reference: externalReference,
-                }
-            });
-
-            if (subResponse.init_point) {
-                return {
-                    id: subResponse.id,
-                    init_point: subResponse.init_point,
-                    sandbox_init_point: subResponse.init_point,
-                    type: 'subscription'
-                };
+        const preapproval = new PreApproval(client);
+        const subResponse = await preapproval.create({
+            body: {
+                reason: data.description || `Assinatura ${data.planName} - Budget Manager`,
+                auto_recurring: {
+                    frequency: data.billingCycle === 'yearly' ? 12 : 1,
+                    frequency_type: 'months',
+                    transaction_amount: Number(data.transactionAmount),
+                    currency_id: 'BRL',
+                },
+                back_url: `${frontendUrl}/settings?tab=billing&status=success`,
+                payer_email: data.email,
+                external_reference: externalReference,
             }
-        } catch (recurringError) {
-            console.warn('[MercadoPago PreApproval] Assinatura automática não disponível ou rejeitada no ambiente. Usando checkout preference como fallback:', recurringError);
+        });
+
+        if (!subResponse.init_point || !subResponse.id) {
+            throw new Error('Mercado Pago não retornou os dados da assinatura.');
         }
+
+        return {
+            id: subResponse.id,
+            init_point: subResponse.init_point,
+            sandbox_init_point: subResponse.init_point,
+            type: 'subscription'
+        };
     }
 
     // Checkout via Preference (Pagamento pontual / Cartão / Pix / Boleto) com vínculo seguro

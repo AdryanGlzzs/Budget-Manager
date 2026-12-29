@@ -1,5 +1,6 @@
 import { Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
+import { getEffectivePlan } from "./planEntitlement";
 
 export type LimitResource = "budgets" | "savingGoals" | "export";
 
@@ -33,7 +34,7 @@ export function checkPlanLimit(resource: LimitResource) {
       const userId = req.userId || req.user?.id;
       const tenantId = req.tenantId;
 
-      if (!userId && !tenantId) {
+      if (!userId || !tenantId) {
         return res.status(401).json({ message: "Usuário não autenticado." });
       }
 
@@ -44,9 +45,7 @@ export function checkPlanLimit(resource: LimitResource) {
           where: { userId },
         });
 
-        if (subscription && subscription.status === "active") {
-          userPlan = subscription.plan;
-        }
+        userPlan = getEffectivePlan(subscription);
       }
 
       const planConfig = PLAN_LIMITS[userPlan] || PLAN_LIMITS.Free;
@@ -95,7 +94,7 @@ export function checkPlanLimit(resource: LimitResource) {
       return next();
     } catch (error) {
       console.error("[checkPlanLimit error]", error);
-      return next();
+      return res.status(500).json({ message: "Não foi possível verificar os limites do plano" });
     }
   };
 }
